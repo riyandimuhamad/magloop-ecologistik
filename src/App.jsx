@@ -37,6 +37,14 @@ const AdminJemput = lazy(() => import('./app/jemput/AdminJemput'));
 const Koin = lazy(() => import('./app/koin/Koin'));
 const AdminPenukaran = lazy(() => import('./app/koin/AdminPenukaran'));
 const SaldoList = lazy(() => import('./app/koin/AdminSaldo').then((m) => ({ default: m.SaldoList })));
+const Katalog = lazy(() => import('./app/pesanan/Katalog'));
+const PesananList = lazy(() => import('./app/pesanan/Pesanan').then((m) => ({ default: m.PesananList })));
+const PesananDetail = lazy(() => import('./app/pesanan/Pesanan').then((m) => ({ default: m.PesananDetail })));
+const AdminPesanan = lazy(() => import('./app/pesanan/AdminPesanan'));
+const Toko = lazy(() => import('./app/pesanan/Toko'));
+const BatchList = lazy(() => import('./app/produksi/Batch').then((m) => ({ default: m.BatchList })));
+const BatchDetail = lazy(() => import('./app/produksi/Batch').then((m) => ({ default: m.BatchDetail })));
+const Stok = lazy(() => import('./app/produksi/Stok'));
 const SaldoDetail = lazy(() => import('./app/koin/AdminSaldo').then((m) => ({ default: m.SaldoDetail })));
 
 const TITLE = 'Magloop — Sisa dapur jadi pupuk, tercatat setiap kilonya';
@@ -96,6 +104,14 @@ export default function App() {
             <Route path="admin/penukaran" element={<AdminPenukaran />} />
             <Route path="admin/saldo" element={<SaldoList />} />
             <Route path="admin/saldo/:id" element={<SaldoDetail />} />
+            <Route path="katalog" element={<Katalog />} />
+            <Route path="pesanan" element={<PesananList />} />
+            <Route path="pesanan/:id" element={<PesananDetail />} />
+            <Route path="pesanan-masuk" element={<AdminPesanan />} />
+            <Route path="admin/toko" element={<Toko />} />
+            <Route path="batch" element={<BatchList />} />
+            <Route path="batch/:id" element={<BatchDetail />} />
+            <Route path="stok" element={<Stok />} />
             <Route path="admin/verifikasi" element={<Verifikasi />} />
             <Route path="admin/pengguna" element={<Pengguna />} />
             <Route path="admin/lokasi" element={<AdminLokasi />} />

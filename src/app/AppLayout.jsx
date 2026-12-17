@@ -20,6 +20,8 @@ const I = {
   log: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   truck: 'M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4z',
   wallet: 'M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2zm14 7h.01',
+  bag: 'M5 8h14l-1 12H6L5 8zm4 0V6a3 3 0 016 0v2',
+  layers: 'M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5M3 16l9 5 9-5',
   scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 006 0L6 7zm12 0l-3 7a3 3 0 006 0l-3-7z',
 };
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -28,12 +30,16 @@ function navFor(role) {
   const base = [{ to: '/app', label: 'Beranda', icon: I.home, end: true }];
   if (role === 'dapur') base.push({ to: '/app/jemput', label: 'Jemput', icon: I.truck }, { to: '/app/koin', label: 'GreenCoin', icon: I.coin }, { to: '/app/lokasi', label: 'Lokasi & QR', icon: I.pin });
   if (role === 'driver') base.push({ to: '/app/tugas', label: 'Tugas jemput', icon: I.truck }, { to: '/app/koin', label: 'Upah & koin', icon: I.coin });
-  if (role === 'operator') base.push({ to: '/app/terima', label: 'Terima setoran', icon: I.scale });
+  if (role === 'petani') base.push({ to: '/app/katalog', label: 'Pesan kasgot', icon: I.bag }, { to: '/app/pesanan', label: 'Pesanan saya', icon: I.box });
+  if (role === 'operator') base.push({ to: '/app/terima', label: 'Terima setoran', icon: I.scale }, { to: '/app/batch', label: 'Batch & panen', icon: I.layers }, { to: '/app/stok', label: 'Stok', icon: I.box }, { to: '/app/pesanan-masuk', label: 'Kirim pesanan', icon: I.truck });
   if (role === 'admin') {
     base.push(
       { group: 'Kelola' },
       { to: '/app/admin/jemput', label: 'Penjemputan', icon: I.truck },
       { to: '/app/terima', label: 'Terima setoran', icon: I.scale },
+      { to: '/app/pesanan-masuk', label: 'Pesanan kasgot', icon: I.bag },
+      { to: '/app/batch', label: 'Batch & panen', icon: I.layers },
+      { to: '/app/stok', label: 'Stok', icon: I.box },
       { to: '/app/admin/penukaran', label: 'Penukaran koin', icon: I.wallet },
       { to: '/app/admin/saldo', label: 'Saldo pengguna', icon: I.coin },
       { to: '/app/admin/verifikasi', label: 'Verifikasi', icon: I.check },
@@ -43,6 +49,7 @@ function navFor(role) {
       { to: '/app/admin/greencoin', label: 'GreenCoin', icon: I.coin },
       { to: '/app/admin/konten', label: 'Konten situs', icon: I.text },
       { to: '/app/admin/produk', label: 'Produk kasgot', icon: I.box },
+      { to: '/app/admin/toko', label: 'Pembayaran toko', icon: I.wallet },
       { to: '/app/admin/log', label: 'Log aktivitas', icon: I.log },
     );
   }

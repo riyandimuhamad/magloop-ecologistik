@@ -16,6 +16,7 @@ tarif GreenCoin, isi halaman depan, serta produk kasgot dari aplikasi.
 1. [`supabase/migrations/20261217000000_fase2_akun_peran.sql`](../supabase/migrations/20261217000000_fase2_akun_peran.sql)
 2. [`supabase/migrations/20261218000000_fase3_jemput.sql`](../supabase/migrations/20261218000000_fase3_jemput.sql)
 3. [`supabase/migrations/20261219000000_fase4_greencoin.sql`](../supabase/migrations/20261219000000_fase4_greencoin.sql)
+4. [`supabase/migrations/20261220000000_fase5_produksi_pesanan.sql`](../supabase/migrations/20261220000000_fase5_produksi_pesanan.sql)
 
 Bila Anda memakai Supabase CLI, cukup `supabase db push`.
 
@@ -41,6 +42,18 @@ Migrasi fase 3 membuat:
 
 Migrasi fase 4 membuat `ledger` (buku besar GreenCoin) dan `redemptions` (penukaran). Setoran yang sudah
 dikonfirmasi sebelum migrasi ini langsung dikreditkan saat migrasi dijalankan.
+
+Migrasi fase 5 membuat:
+
+| Tabel / bucket | Isi |
+|---|---|
+| `batches` | Batch biokonversi: tanggal mulai, setoran di dalamnya (`pickups.batch_id`), hasil panen |
+| `batch_cards` (view) | Batch + total kg masuk dan jumlah setoran; hanya operator & admin |
+| `stock_moves` | Riwayat stok kasgot & larva (panen, pesanan, pesanan batal, koreksi); tidak bisa diubah/dihapus |
+| `shop_settings` | Rekening tujuan transfer dan catatan pembayaran/pengiriman (satu baris, diubah admin) |
+| `orders`, `order_events` | Pesanan kasgot petani (isi dipotret dengan harga saat pesan) dan riwayat statusnya |
+| `order_cards` (view) | Pesanan + nama pemesan; operator hanya melihat yang sudah dibayar |
+| Storage `order-proofs` | Bukti transfer, privat, maks 5 MB, hanya gambar; dibaca pemilik & admin |
 
 Tabel `pickups` hanya bisa **dibaca** dari aplikasi. Setiap perubahan status lewat fungsi server yang memeriksa
 siapa pemanggilnya dan status saat itu, misalnya hanya driver yang ditugaskan yang bisa menimbang, dan hanya bila
@@ -146,3 +159,17 @@ select cron.schedule('magloop-konfirmasi-otomatis', '7 * * * *', $$select public
   dengan nilai tukar berlaku. Pastikan dana program cukup untuk angka itu.
 
 Akun yang sudah punya catatan koin tidak bisa dihapus dari Supabase (catatan dilindungi). Nonaktifkan akunnya saja.
+
+## Rumah maggot & pesanan kasgot (fase 5)
+
+- **Batch.** Operator membuat batch, lalu memasukkan setoran yang sudah *diterima* di rumah maggot. Setoran bisa
+  dikeluarkan selama batch berjalan. Saat panen, operator mencatat berat kasgot (tidak boleh melebihi berat masuk)
+  dan larva; batch ditutup dan stok bertambah. Batch yang dibatalkan melepas setorannya.
+- **Stok = jumlah riwayat** di `stock_moves`, sama seperti saldo koin. Koreksi (susut, rusak, selisih hitung) wajib
+  alasan minimal 10 huruf dan tidak boleh membuat stok minus.
+- **Pesanan.** Petani aktif memilih kemasan dari produk aktif; harga dipotret saat pesan. Admin mengonfirmasi dan
+  mengisi ongkir; saat itu stok kasgot langsung dipotong (gagal bila stok kurang). Petani mentransfer ke rekening di
+  *Pembayaran toko* dan mengunggah bukti. Admin menerima atau menolak bukti (wajib alasan, petani bisa unggah ulang).
+  Operator atau admin menandai dikirim dengan nama kurir/resi. Petani menandai diterima dan bisa memberi ulasan sekali.
+- **Batal.** Petani bisa membatalkan sebelum mengirim bukti; admin sampai sebelum dikirim. Stok yang sudah dipotong
+  kembali otomatis. Pengembalian dana untuk pesanan yang sudah dibayar dilakukan manual di luar aplikasi.

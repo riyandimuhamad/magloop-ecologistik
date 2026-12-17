@@ -16,8 +16,12 @@ Rencana produk lengkap (peran, alur, aturan GreenCoin, model data, tahapan): **[
 - **Fase 4:** buku besar GreenCoin (saldo = jumlah catatan, tidak bisa diubah/dihapus), kredit otomatis saat
   setoran dikonfirmasi, penukaran ke bank/e-wallet yang diproses admin dengan nomor referensi, koreksi beralasan,
   dan pemberitahuan bila tarif berubah.
+- **Fase 5:** rumah maggot dan pesanan kasgot. Operator memasukkan setoran yang sudah diterima ke batch, lalu
+  mencatat panen (kasgot & larva). Stok dihitung dari riwayat panen, pesanan, dan koreksi beralasan. Petani memesan
+  dari katalog; admin mengonfirmasi stok dan ongkir; petani transfer dan mengunggah bukti; admin memeriksa;
+  operator mengirim; petani menandai diterima dan memberi ulasan.
 
-Batch rumah maggot dan pesanan kasgot menyusul di fase berikutnya.
+Laporan dampak, ekspor, dan notifikasi WA menyusul di fase berikutnya.
 
 > Versi sebelumnya (prototipe Flutter + Firebase untuk kompetisi Juara Vibe Coding 2026) tetap ada di riwayat git.
 
@@ -38,7 +42,7 @@ Cara menyambungkan Supabase dan membuat admin pertama: **[docs/SUPABASE.md](docs
 
 Tidak ada akun atau kata sandi bawaan. Admin dibuat sekali di proyek Supabase Anda:
 
-1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2, 3, 4) di **SQL Editor**.
+1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2, 3, 4, 5) di **SQL Editor**.
 2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di `.env`, lalu `npm run dev`.
 3. Daftar di http://localhost:5173/daftar dengan email dan kata sandi pilihan Anda.
 4. Di **SQL Editor**:

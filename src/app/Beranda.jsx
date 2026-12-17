@@ -8,6 +8,7 @@ import { Badge, Card, Empty, Spinner } from '../components/ui';
 import { daysText, SITE_KINDS } from './sites';
 import { OPEN, isoDate, kg, tanggalJemput } from './jemput/status';
 import TariffNotice from './koin/TariffNotice';
+import { ORDER_STATUS, orderNo } from './pesanan/status';
 
 const pickCols = 'id,site_name,status,scheduled_date,scheduled_time,weight_kg,driver_id,driver_name';
 const usePickups = (filter) => useLoad(() => filter(supabase.from('pickup_cards').select(pickCols)).order('scheduled_date').limit(300), []);
@@ -139,9 +140,17 @@ function Dapur({ profile }) {
 
 function Petani({ profile }) {
   const { products } = useSettings();
+  const orders = useLoad(() => supabase.from('orders').select('id,no,status,total_rp').eq('petani_id', profile.id).not('status', 'in', '(diterima,dibatalkan)').order('created_at', { ascending: false }), [profile.id]);
+  const open = orders.data || [];
+  const first = open[0];
   return (
     <>
       <Greeting profile={profile}>Kasgot untuk lahan Anda.</Greeting>
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
+        <PickupCard to="/app/katalog" tone="dark" label="Pesan kasgot" big={products.length} unit="pilihan kemasan" line="Ongkir dihitung tim setelah pesanan masuk." cta="Buka katalog" />
+        <PickupCard to={first ? `/app/pesanan/${first.id}` : '/app/pesanan'} label="Pesanan berjalan" big={orders.loading ? '…' : open.length} unit="pesanan"
+          line={first ? `${orderNo(first.no)}: ${ORDER_STATUS[first.status].label}` : 'Tidak ada pesanan berjalan.'} cta="Lihat pesanan" />
+      </div>
       {products.length ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {products.map((p) => (
@@ -154,7 +163,6 @@ function Petani({ profile }) {
           ))}
         </div>
       ) : <Empty title="Daftar produk belum dibuka">Tim Magloop akan mengabari Anda lewat WhatsApp saat stok pertama siap.</Empty>}
-      <div className="mt-10"><Soon title="Pesan dan lacak kiriman">Pemesanan, pembayaran, dan pelacakan karung per batch akan tersedia di tahap berikutnya.</Soon></div>
     </>
   );
 }
@@ -182,7 +190,8 @@ function Operator({ profile }) {
       <Greeting profile={profile}>Rumah maggot.</Greeting>
       <div className="grid gap-4 sm:grid-cols-2">
         <OperatorCard />
-        <Soon title="Batch & panen">Pencatatan batch larva, pakan harian, dan panen kasgot akan tersedia pada tahap berikutnya.</Soon>
+        <ProductionCard />
+        <ShipCard />
       </div>
     </>
   );
@@ -195,15 +204,29 @@ function OperatorCard() {
     line={list.length ? `± ${kg(list.reduce((a, p) => a + Number(p.weight_kg || 0), 0))} dalam perjalanan` : 'Tidak ada yang menunggu.'} cta="Terima setoran" />;
 }
 
+function ProductionCard() {
+  const b = useLoad(() => supabase.from('batch_cards').select('id,input_kg').eq('status', 'berjalan'), []);
+  const st = useLoad(() => supabase.rpc('stock_summary'), []);
+  const list = b.data || [];
+  return <PickupCard to="/app/batch" label="Batch berjalan" big={b.loading ? '…' : list.length} unit="batch"
+    line={`Stok kasgot ${st.loading ? '…' : kg(st.data?.kasgot)}`} cta="Batch & stok" />;
+}
+
+function ShipCard() {
+  const o = useLoad(() => supabase.from('orders').select('id').eq('status', 'dibayar'), []);
+  return <PickupCard to="/app/pesanan-masuk" label="Pesanan siap dikirim" big={o.loading ? '…' : (o.data || []).length} unit="pesanan" line="Sudah dibayar, menunggu dikirim." cta="Buka pesanan" />;
+}
+
 function Admin({ profile }) {
   const stats = useLoad(async () => {
-    const [p, s, j, r] = await Promise.all([
+    const [p, s, j, r, o] = await Promise.all([
       supabase.from('profiles').select('id,role,status'),
       supabase.from('sites').select('id,status'),
       supabase.from('pickups').select('id,status,driver_id,flags').in('status', ['diminta', 'dijadwalkan', 'dipersoalkan', 'ditimbang']),
       supabase.from('redemptions').select('id,rupiah').eq('status', 'diajukan'),
+      supabase.from('orders').select('id,status').in('status', ['baru', 'bukti_dikirim', 'dibayar']),
     ]);
-    return { data: { profiles: p.data || [], sites: s.data || [], pickups: j.data || [], reds: r.data || [] }, error: p.error || s.error || j.error || r.error };
+    return { data: { profiles: p.data || [], sites: s.data || [], pickups: j.data || [], reds: r.data || [], orders: o.data || [] }, error: p.error || s.error || j.error || r.error || o.error };
   }, []);
   const { coin } = useSettings();
   if (stats.loading) return <Spinner />;
@@ -215,6 +238,7 @@ function Admin({ profile }) {
   const pickAction = js.filter((x) => x.status === 'diminta' || (x.status === 'dijadwalkan' && !x.driver_id)).length;
   const disputes = js.filter((x) => x.status === 'dipersoalkan').length;
   const reds = stats.data?.reds || [];
+  const os = stats.data?.orders || [];
   const byRole = ['dapur', 'petani', 'driver', 'operator'].map((r) => [r, ps.filter((x) => x.role === r && x.status === 'aktif').length]);
   return (
     <>
@@ -222,6 +246,9 @@ function Admin({ profile }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <PickupCard to="/app/admin/jemput" label="Jemput perlu tindakan" big={pickAction} unit="jemput" line={`${disputes} keberatan dapur menunggu keputusan`} cta="Buka penjemputan" />
         <PickupCard to="/app/admin/penukaran" label="Penukaran menunggu transfer" big={reds.length} unit="pengajuan" line={`Total ${rupiah(reds.reduce((a, x) => a + Number(x.rupiah), 0))}`} cta="Proses penukaran" />
+        <PickupCard to="/app/pesanan-masuk" label="Pesanan perlu tindakan" big={os.length} unit="pesanan"
+          line={`${os.filter((x) => x.status === 'baru').length} baru · ${os.filter((x) => x.status === 'bukti_dikirim').length} bukti transfer · ${os.filter((x) => x.status === 'dibayar').length} siap kirim`} cta="Buka pesanan" />
+        <ProductionCard />
         <Link to="/app/admin/verifikasi" className="group rounded-2xl bg-forest p-6 text-paper">
           <p className="text-sm text-paper/70">Menunggu verifikasi</p>
           <p className="mt-2 font-display text-5xl font-bold">{pending}<span className="ml-2 text-lg font-medium text-paper/70">akun</span></p>
