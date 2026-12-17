@@ -8,6 +8,17 @@ export const NAV = [
   { href: '#tanya', label: 'Tanya jawab' },
 ];
 
+// Pembuka halaman depan. accent = bagian judul yang diberi garis bawah.
+export const HERO = {
+  status: 'Program perintis, membuka mitra pertama',
+  title: 'Sisa dapur hari ini, pupuk kebun',
+  accent: 'dua minggu lagi.',
+  body: 'Magloop menjemput sisa makanan dari restoran, hotel, katering, dan dapur MBG. Larva maggot BSF mengubahnya jadi kasgot, lalu kami antar ke petani. Setiap kilogram ditimbang di depan Anda.',
+};
+
+// Kontak tim. Nomor WhatsApp format 62xxxx. Kosong = pakai nilai dari .env.
+export const KONTAK = { wa: '', email: '', area: '' };
+
 export const ROLES = [
   {
     id: 'dapur',

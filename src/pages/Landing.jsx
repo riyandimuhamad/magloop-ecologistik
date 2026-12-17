@@ -7,8 +7,8 @@ import CoinCalculator from '../components/CoinCalculator';
 import Reveal from '../components/Reveal';
 import Phone from '../components/phone/Phone';
 import { ScreenHome, ScreenKasgot, ScreenScan } from '../components/phone/Screens';
-import { ACCEPTED, FAQ, GRADES, REJECTED, ROLES } from '../content';
-import { coinRuleRows, DEFAULT_COIN_RULES, gradeBCoinText } from '../lib/coinRules';
+import { coinRuleRows, gradeBCoinText, rupiah } from '../lib/coinRules';
+import { useSettings } from '../lib/settings';
 
 const ROLE_SCREENS = { dapur: ScreenHome, petani: ScreenKasgot, driver: ScreenScan };
 
@@ -20,15 +20,15 @@ function H2({ id, children, className = '' }) {
   return <h2 id={id} className={`font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink sm:text-5xl ${className}`}>{children}</h2>;
 }
 
-function Roles() {
-  const [active, setActive] = useState(ROLES[0].id);
-  const role = ROLES.find((r) => r.id === active);
+function Roles({ roles }) {
+  const [active, setActive] = useState(roles[0].id);
+  const role = roles.find((r) => r.id === active);
   const Screen = ROLE_SCREENS[active];
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-20">
       <div>
         <div role="tablist" aria-label="Pilih peran" className="flex flex-col">
-          {ROLES.map((r) => {
+          {roles.map((r) => {
             const on = active === r.id;
             return (
               <button key={r.id} type="button" role="tab" id={`tab-${r.id}`} aria-selected={on} aria-controls="panel-peran" onClick={() => setActive(r.id)}
@@ -62,26 +62,28 @@ function Roles() {
 }
 
 export default function Landing() {
-  // Fase 2: diganti aturan yang berlaku dari tabel coin_settings (diatur admin).
-  const coin = DEFAULT_COIN_RULES;
+  const { coin, content, products } = useSettings();
+  const { hero } = content;
   return (
     <>
       {/* Pembuka */}
       <section className="overflow-hidden">
         <div className="container-page grid items-center gap-6 pb-16 pt-10 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-24">
           <div>
-            <p className="flex items-center gap-3 text-sm text-muted">
-              <span className="h-px w-8 bg-ink/40" aria-hidden="true" />
-              Program perintis, membuka mitra pertama
-            </p>
+            {hero.status && (
+              <p className="flex items-center gap-3 text-sm text-muted">
+                <span className="h-px w-8 bg-ink/40" aria-hidden="true" />
+                {hero.status}
+              </p>
+            )}
             <h1 className="mt-6 text-balance font-display text-[2.75rem] font-bold leading-[0.98] tracking-[-0.03em] text-ink sm:text-6xl xl:text-[4.6rem]">
-              Sisa dapur hari ini, pupuk kebun <span className="relative whitespace-nowrap">
-                dua minggu lagi.
+              {hero.title}{hero.accent && <>{' '}<span className="relative whitespace-nowrap">
+                {hero.accent}
                 <svg viewBox="0 0 300 14" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-ochre" aria-hidden="true"><path d="M2 9 C 70 2, 140 13, 298 4" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
-              </span>
+              </span></>}
             </h1>
             <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
-              Magloop menjemput sisa makanan dari restoran, hotel, katering, dan dapur MBG. Larva maggot BSF mengubahnya jadi kasgot, lalu kami antar ke petani. Setiap kilogram ditimbang di depan Anda.
+              {hero.body}
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link to="/daftar?peran=dapur" className="group inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-4 font-semibold text-paper shadow-[0_12px_24px_-12px_rgb(31_61_43/0.8)] transition hover:-translate-y-0.5 hover:bg-moss">
@@ -116,7 +118,7 @@ export default function Landing() {
       <section id="peran" aria-labelledby="peran-judul" className="scroll-mt-16 bg-paper py-20 sm:py-28">
         <div className="container-page">
           <Reveal><H2 id="peran-judul" className="max-w-2xl">Satu aplikasi, dibuka dari tiga sisi.</H2></Reveal>
-          <div className="mt-12"><Roles /></div>
+          <div className="mt-12"><Roles roles={content.roles} /></div>
         </div>
       </section>
 
@@ -126,12 +128,12 @@ export default function Landing() {
           <Reveal className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
             <H2 id="pilah-judul">Masuk ember, atau dipisah?</H2>
             <p className="max-w-lg text-lg leading-relaxed text-muted">
-              Coba pilah delapan benda yang biasa ada di dapur. Ini juga yang kami latihkan ke tim dapur saat survei lokasi.
+              Coba pilah {content.sort_items.length} benda yang biasa ada di dapur. Ini juga yang kami latihkan ke tim dapur saat survei lokasi.
             </p>
           </Reveal>
-          <div className="mt-12"><SortGame /></div>
+          <div className="mt-12"><SortGame items={content.sort_items} /></div>
           <Reveal className="mt-14 grid gap-10 border-t border-line pt-10 md:grid-cols-2">
-            {[['Boleh masuk ember', ACCEPTED, 'bg-leaf'], ['Pisahkan dulu', REJECTED, 'bg-soil']].map(([t, list, dot]) => (
+            {[['Boleh masuk ember', content.accepted, 'bg-leaf'], ['Pisahkan dulu', content.rejected, 'bg-soil']].map(([t, list, dot]) => (
               <div key={t}>
                 <p className="font-display text-xl font-bold text-ink">{t}</p>
                 <ul className="mt-4 space-y-2.5">
@@ -143,7 +145,7 @@ export default function Landing() {
           <Reveal className="mt-14">
             <p className="text-sm font-semibold text-ink">Tiga nilai kualitas saat ditimbang</p>
             <div className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
-              {GRADES.map((g) => (
+              {content.grades.map((g) => (
                 <div key={g.g} className="flex gap-4 bg-paper p-5">
                   <span className={`font-display text-4xl font-bold leading-none ${g.g === 'C' ? 'text-soil' : 'text-forest'}`}>{g.g}</span>
                   <div><p className="font-semibold text-ink">{g.label}</p><p className="mt-1 text-sm text-muted">{g.body}{g.coinB && ` ${gradeBCoinText(coin)}`}</p></div>
@@ -171,7 +173,7 @@ export default function Landing() {
               ))}
             </dl>
           </Reveal>
-          <Reveal delay={120}><CoinCalculator rules={coin} /></Reveal>
+          <Reveal delay={120}><CoinCalculator rules={coin} presets={content.presets} /></Reveal>
         </div>
       </section>
 
@@ -197,6 +199,20 @@ export default function Landing() {
                 <div key={k}><dt className="text-paper/60">{k}</dt><dd className="mt-1 font-medium">{v}</dd></div>
               ))}
             </dl>
+            {products.length > 0 && (
+              <div className="mt-10">
+                <p className="text-sm text-paper/60">Harga saat ini</p>
+                <ul className="mt-3 divide-y divide-paper/15 border-y border-paper/15">
+                  {products.map((p) => (
+                    <li key={p.id} className="flex items-baseline justify-between gap-6 py-3.5">
+                      <span><span className="font-semibold">{p.name}</span> <span className="text-paper/60">· {String(p.packKg).replace('.', ',')} kg</span>
+                        {p.description && <span className="block text-sm text-paper/60">{p.description}</span>}</span>
+                      <span className="font-display text-xl font-bold whitespace-nowrap">{rupiah(p.priceRp)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Link to="/daftar?peran=petani" className="group mt-10 inline-flex items-center gap-2 rounded-full bg-paper px-6 py-3.5 font-semibold text-soil hover:bg-sand">
               Pesan kasgot <Arrow className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
@@ -212,7 +228,7 @@ export default function Landing() {
             <p className="mt-5 text-muted">Pertanyaan lain? Tulis di kolom catatan formulir daftar, kami jawab lewat WhatsApp.</p>
           </div>
           <div className="divide-y divide-line border-y border-line">
-            {FAQ.map((f) => (
+            {content.faq.map((f) => (
               <details key={f.q} className="group py-6">
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-6 font-display text-xl font-bold text-ink [&::-webkit-details-marker]:hidden">
                   <span className="transition-colors group-hover:text-moss">{f.q}</span>

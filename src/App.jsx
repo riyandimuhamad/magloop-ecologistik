@@ -1,10 +1,33 @@
-import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Landing from './pages/Landing';
-import Daftar from './pages/Daftar';
 import NotFound from './pages/NotFound';
+import SettingsProvider from './lib/SettingsProvider';
+import { Spinner } from './components/ui';
+
+// Halaman di luar halaman depan dimuat terpisah, jadi pengunjung pertama tidak mengunduh pustaka Supabase.
+const Daftar = lazy(() => import('./pages/Daftar'));
+const Masuk = lazy(() => import('./pages/akun/Masuk'));
+const LupaSandi = lazy(() => import('./pages/akun/LupaSandi'));
+const AturSandi = lazy(() => import('./pages/akun/AturSandi'));
+const QrInfo = lazy(() => import('./pages/QrInfo'));
+const AppLayout = lazy(() => import('./app/AppLayout'));
+const Beranda = lazy(() => import('./app/Beranda'));
+const Profil = lazy(() => import('./app/Profil'));
+const LokasiList = lazy(() => import('./app/Lokasi').then((m) => ({ default: m.LokasiList })));
+const LokasiBaru = lazy(() => import('./app/Lokasi').then((m) => ({ default: m.LokasiBaru })));
+const LokasiDetail = lazy(() => import('./app/Lokasi').then((m) => ({ default: m.LokasiDetail })));
+const CetakQR = lazy(() => import('./app/CetakQR'));
+const Verifikasi = lazy(() => import('./app/admin/Verifikasi'));
+const Pengguna = lazy(() => import('./app/admin/Pengguna'));
+const AdminLokasi = lazy(() => import('./app/admin/AdminLokasi'));
+const GreenCoin = lazy(() => import('./app/admin/GreenCoin'));
+const KontenList = lazy(() => import('./app/admin/Konten').then((m) => ({ default: m.KontenList })));
+const KontenEdit = lazy(() => import('./app/admin/Konten').then((m) => ({ default: m.KontenEdit })));
+const Produk = lazy(() => import('./app/admin/Produk'));
+const Log = lazy(() => import('./app/admin/Log'));
 
 const TITLE = 'Magloop — Sisa dapur jadi pupuk, tercatat setiap kilonya';
 
@@ -18,20 +41,53 @@ function ScrollToTop() {
   return null;
 }
 
-export default function App() {
+const wait = <div className="container-page"><Spinner /></div>;
+
+function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#isi" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-4 focus:py-2 focus:text-paper">Lompat ke isi</a>
-      <ScrollToTop />
       <Header />
-      <main id="isi" className="flex-1">
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/daftar" element={<Daftar />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </main>
+      <main id="isi" className="flex-1"><Suspense fallback={wait}><Outlet /></Suspense></main>
       <Footer />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <SettingsProvider>
+      <ScrollToTop />
+      <Suspense fallback={wait}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/daftar" element={<Daftar />} />
+            <Route path="/masuk" element={<Masuk />} />
+            <Route path="/lupa-sandi" element={<LupaSandi />} />
+            <Route path="/atur-sandi" element={<AturSandi />} />
+            <Route path="/s/:token" element={<QrInfo />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route path="/cetak/qr/:id" element={<CetakQR />} />
+          <Route path="/app" element={<AppLayout />}>
+            <Route index element={<Beranda />} />
+            <Route path="profil" element={<Profil />} />
+            <Route path="lokasi" element={<LokasiList />} />
+            <Route path="lokasi/baru" element={<LokasiBaru />} />
+            <Route path="lokasi/:id" element={<LokasiDetail />} />
+            <Route path="admin/verifikasi" element={<Verifikasi />} />
+            <Route path="admin/pengguna" element={<Pengguna />} />
+            <Route path="admin/lokasi" element={<AdminLokasi />} />
+            <Route path="admin/lokasi/:id" element={<LokasiDetail admin />} />
+            <Route path="admin/greencoin" element={<GreenCoin />} />
+            <Route path="admin/konten" element={<KontenList />} />
+            <Route path="admin/konten/:key" element={<KontenEdit />} />
+            <Route path="admin/produk" element={<Produk />} />
+            <Route path="admin/log" element={<Log />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </SettingsProvider>
   );
 }

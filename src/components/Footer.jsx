@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
-
-const email = import.meta.env.VITE_CONTACT_EMAIL;
+import { contactOf, useSettings } from '../lib/settings';
 
 export default function Footer() {
+  const { content } = useSettings();
+  const { email, wa, area } = contactOf(content);
   return (
     <footer className="border-t border-line bg-sand/60">
       <div className="container-page grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
@@ -25,7 +26,9 @@ export default function Footer() {
           <h2 className="text-sm font-semibold text-ink">Kontak</h2>
           <ul className="mt-3 space-y-2 text-sm text-muted">
             <li><Link to="/daftar" className="hover:text-ink">Formulir daftar minat</Link></li>
+            {wa && <li><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="hover:text-ink">WhatsApp tim</a></li>}
             {email && <li><a href={`mailto:${email}`} className="hover:text-ink">{email}</a></li>}
+            {area && <li>Melayani: {area}</li>}
           </ul>
         </div>
       </div>

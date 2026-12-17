@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { SORT_ITEMS } from '../content';
 
 /** Permainan singkat: masuk ember atau dipisah? Mengajarkan standar sampah tanpa daftar panjang. */
-export default function SortGame() {
+export default function SortGame({ items }) {
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState([]); // { item, pick, right }
   const [last, setLast] = useState(null);
 
-  const done = i >= SORT_ITEMS.length;
-  const item = SORT_ITEMS[i];
+  const done = i >= items.length;
+  const item = items[i];
   const score = answers.filter((a) => a.right).length;
 
   const pick = (ember) => {
@@ -32,22 +31,22 @@ export default function SortGame() {
       <div className="relative min-h-[23rem] rounded-[2rem] bg-forest p-6 text-paper sm:p-10">
         {/* kemajuan */}
         <div className="flex gap-1.5" aria-hidden="true">
-          {SORT_ITEMS.map((s, n) => (
+          {items.map((s, n) => (
             <span key={s.name} className={`h-1.5 flex-1 rounded-full ${n < answers.length ? (answers[n].right ? 'bg-ochre' : 'bg-[#C9694A]') : n === i ? 'bg-paper/60' : 'bg-paper/15'}`} />
           ))}
         </div>
 
         {done ? (
           <div className="mt-10" role="status">
-            <p className="font-display text-6xl font-bold">{score}<span className="text-paper/50">/{SORT_ITEMS.length}</span></p>
+            <p className="font-display text-6xl font-bold">{score}<span className="text-paper/50">/{items.length}</span></p>
             <p className="mt-3 max-w-sm text-lg text-paper/85">
-              {score === SORT_ITEMS.length ? 'Sempurna. Dapur Anda siap memilah.' : score >= 6 ? 'Hampir semua benar. Stiker di tutup wadah akan mengingatkan sisanya.' : 'Tidak apa-apa, inilah gunanya pelatihan singkat saat survei lokasi.'}
+              {score === items.length ? 'Sempurna. Dapur Anda siap memilah.' : score >= items.length * 0.75 ? 'Hampir semua benar. Stiker di tutup wadah akan mengingatkan sisanya.' : 'Tidak apa-apa, inilah gunanya pelatihan singkat saat survei lokasi.'}
             </p>
             <button type="button" onClick={reset} className="mt-8 rounded-full bg-paper px-5 py-3 font-semibold text-forest hover:bg-sand">Ulangi</button>
           </div>
         ) : (
           <div className="mt-8">
-            <p className="text-sm text-paper/70">Benda {i + 1} dari {SORT_ITEMS.length}</p>
+            <p className="text-sm text-paper/70">Benda {i + 1} dari {items.length}</p>
             <div key={item.name} className={`mt-3 motion-safe:animate-[pop_.35s_ease-out] ${last && !last.right ? 'motion-safe:animate-[shake_.35s]' : ''}`}>
               <p className="font-display text-4xl font-bold leading-tight sm:text-5xl">{item.name}</p>
             </div>
@@ -59,7 +58,7 @@ export default function SortGame() {
                 </p>
                 <p className="mt-2 max-w-md text-paper/85">{item.why}</p>
                 <button type="button" onClick={next} autoFocus className="mt-6 rounded-full bg-paper px-5 py-3 font-semibold text-forest hover:bg-sand">
-                  {i + 1 < SORT_ITEMS.length ? 'Berikutnya' : 'Lihat hasil'}
+                  {i + 1 < items.length ? 'Berikutnya' : 'Lihat hasil'}
                 </button>
               </div>
             ) : (

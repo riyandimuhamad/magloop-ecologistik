@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import { NAV } from '../content';
 
+const HAS_APP = Boolean(import.meta.env.VITE_SUPABASE_URL);
+
 export default function Header() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
@@ -30,6 +32,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {HAS_APP && <Link to="/masuk" className="hidden rounded-full px-4 py-2 text-sm font-semibold text-forest hover:bg-sand sm:inline-block">Masuk</Link>}
           <Link to="/daftar" className="hidden rounded-full bg-forest px-4 py-2 text-sm font-semibold text-paper hover:bg-moss sm:inline-block">
             Daftar mitra
           </Link>
@@ -50,6 +53,9 @@ export default function Header() {
                 <a href={href(n.href)} onClick={() => setOpen(false)} className="block border-b border-line/60 py-3 text-base text-ink">{n.label}</a>
               </li>
             ))}
+            {HAS_APP && (
+              <li><Link to="/masuk" onClick={() => setOpen(false)} className="block border-b border-line/60 py-3 text-base font-semibold text-forest">Masuk</Link></li>
+            )}
             <li className="pt-4 pb-2">
               <Link to="/daftar" onClick={() => setOpen(false)} className="block rounded-full bg-forest px-4 py-3 text-center font-semibold text-paper">Daftar mitra</Link>
             </li>

@@ -156,6 +156,7 @@ dan persentase koin untuk setoran nilai B.
 | `sites` | id, owner_id (dapur), nama, alamat, koordinat, qr_token, jadwal rutin |
 | `pickups` | id, site_id, driver_id, status, diminta/dijadwalkan/ditimbang pada, perkiraan_kg, berat_kg, nilai (A/B/C), foto, dikonfirmasi_pada, berat_terima_kg |
 | `coin_settings` | id, berlaku_mulai, dapur_gc_per_kg, driver_gc_per_kg, rp_per_gc, minimal_tukar_gc, persen_nilai_b, dibuat_oleh, alasan |
+| `site_content` | key (bagian halaman depan), data (jsonb, bentuknya diperiksa), diubah_oleh, waktu |
 | `ledger` | id, user_id, jumlah (+/−), jenis (setoran, upah, tukar, koreksi), pickup_id, tarif_gc_per_kg, settings_id, dibuat_oleh, alasan, waktu |
 | `redemptions` | id, user_id, gc, rupiah, metode, tujuan, status, diproses_oleh |
 | `batches` | id, mulai, selesai, kg_masuk, kg_kasgot, kg_larva |
@@ -182,8 +183,8 @@ Perubahan status dan penulisan ledger lewat fungsi server yang memeriksa peran d
 
 | Fase | Isi | Hasil yang bisa dipakai |
 |---|---|---|
-| **1** | Landing page, rencana produk, fondasi proyek | Situs publik + daftar minat via WhatsApp |
-| **2** | Akun & peran, verifikasi admin, lokasi dapur + QR, pengaturan GreenCoin oleh admin | Dapur & petani bisa daftar dan masuk; tarif koin diatur dari admin |
+| **1** ✓ | Landing page, rencana produk, fondasi proyek | Situs publik + daftar minat via WhatsApp |
+| **2** ✓ | Akun & peran, verifikasi admin, lokasi dapur + QR, pengaturan GreenCoin, konten situs & produk kasgot oleh admin | Dapur & petani bisa daftar dan masuk; tarif, isi halaman depan, dan harga diatur dari admin |
 | **3** | Alur jemput lengkap (minta → timbang → konfirmasi) | Operasional harian berjalan |
 | **4** | Ledger GreenCoin + penukaran | Insentif berjalan dengan aman |
 | **5** | Rumah maggot (batch, panen, stok) + pesanan kasgot | Rantai sirkular tertutup |

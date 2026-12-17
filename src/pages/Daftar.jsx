@@ -1,48 +1,60 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-
-const ADMIN_WA = (import.meta.env.VITE_ADMIN_WA || '').replace(/[^\d]/g, '');
-const EMAIL = import.meta.env.VITE_CONTACT_EMAIL || '';
-
-const PERAN = {
-  dapur: {
-    label: 'Dapur mitra',
-    hint: 'Restoran, hotel, katering, kantin, dapur MBG',
-    org: 'Nama usaha atau dapur',
-    extra: { key: 'volume', label: 'Perkiraan sisa makanan per hari', placeholder: 'mis. 20 kg', required: true },
-  },
-  petani: {
-    label: 'Petani',
-    hint: 'Petani, kelompok tani, kebun kota, pembibitan',
-    org: 'Nama kebun atau kelompok tani',
-    extra: { key: 'volume', label: 'Perkiraan kebutuhan kasgot', placeholder: 'mis. 200 kg per bulan', required: true },
-  },
-  driver: {
-    label: 'Driver',
-    hint: 'Kurir lepas dan mitra logistik lokal',
-    org: 'Jenis kendaraan',
-    extra: { key: 'volume', label: 'Hari dan jam yang tersedia', placeholder: 'mis. Senin–Jumat, 13.00–18.00', required: true },
-  },
-};
-
-const input = 'mt-1.5 w-full rounded-xl border border-line bg-white px-4 py-3 text-ink placeholder:text-muted/70 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15';
-
-function normalizePhone(raw) {
-  const d = String(raw).replace(/[^\d]/g, '');
-  return d.startsWith('0') ? `62${d.slice(1)}` : d;
-}
+import { Link, useSearchParams } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { contactOf, useSettings } from '../lib/settings';
+import { normalizePhone } from '../lib/phone';
+import DaftarAkun from './akun/DaftarAkun';
+import { input, PERAN } from './akun/peran';
+import PilihPeran from './akun/PilihPeran';
 
 export default function Daftar() {
   const [params, setParams] = useSearchParams();
   const peran = PERAN[params.get('peran')] ? params.get('peran') : 'dapur';
+  const lewatWa = params.get('cara') === 'whatsapp' || !supabase;
+  const setPeran = (id) => setParams((p) => { p.set('peran', id); return p; }, { replace: true });
+
+  useEffect(() => {
+    document.title = 'Daftar · Magloop';
+  }, []);
+
+  return (
+    <section className="py-14 sm:py-20">
+      <div className="container-page grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
+        <div>
+          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">Ceritakan sedikit tentang Anda.</h1>
+          <p className="mt-4 text-lg leading-relaxed text-muted">
+            {lewatWa
+              ? 'Kami membaca setiap pendaftaran dan menghubungi lewat WhatsApp untuk survei lokasi atau tanya jawab. Tidak ada biaya untuk mendaftar.'
+              : 'Buat akun sekarang. Tim Magloop memeriksa pendaftaran Anda, lalu menghubungi lewat WhatsApp untuk survei lokasi. Tidak ada biaya untuk mendaftar.'}
+          </p>
+          <ol className="mt-10 space-y-5 border-l border-line pl-6 text-sm text-muted">
+            <li><span className="font-semibold text-ink">1. {lewatWa ? 'Isi formulir.' : 'Buat akun.'}</span> {lewatWa ? 'Pesan WhatsApp disusun otomatis dari isian Anda.' : 'Anda langsung bisa masuk dan melengkapi data.'}</li>
+            <li><span className="font-semibold text-ink">2. Kami periksa.</span> Biasanya dalam 1–2 hari kerja.</li>
+            <li><span className="font-semibold text-ink">3. Survei & uji coba.</span> Untuk dapur: cek lokasi, pasang wadah, cetak QR, jemput pertama.</li>
+          </ol>
+          {supabase && (
+            <p className="mt-10 text-sm text-muted">
+              {lewatWa
+                ? <>Lebih suka membuat akun? <Link to={`/daftar?peran=${peran}`} className="font-semibold text-forest underline underline-offset-4">Daftar dengan email</Link></>
+                : <>Sudah punya akun? <Link to="/masuk" className="font-semibold text-forest underline underline-offset-4">Masuk</Link> · Lebih suka lewat WhatsApp? <Link to={`/daftar?peran=${peran}&cara=whatsapp`} className="font-semibold text-forest underline underline-offset-4">Kirim pesan saja</Link></>}
+            </p>
+          )}
+        </div>
+        <div className="rounded-3xl border border-line bg-white/70 p-6 sm:p-8">
+          {lewatWa ? <DaftarWhatsApp peran={peran} setPeran={setPeran} /> : <DaftarAkun peran={peran} setPeran={setPeran} />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DaftarWhatsApp({ peran, setPeran }) {
   const cfg = PERAN[peran];
+  const { content } = useSettings();
+  const { wa: ADMIN_WA, email: EMAIL } = contactOf(content);
   const [form, setForm] = useState({ nama: '', org: '', kota: '', alamat: '', wa: '', volume: '', catatan: '' });
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
-
-  useEffect(() => {
-    document.title = 'Daftar mitra · Magloop';
-  }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -69,22 +81,7 @@ export default function Daftar() {
   };
 
   return (
-    <section className="py-14 sm:py-20">
-      <div className="container-page grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-leaf">Daftar minat</p>
-          <h1 className="mt-3 font-display text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">Ceritakan sedikit tentang Anda.</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted">
-            Kami membaca setiap pendaftaran dan menghubungi lewat WhatsApp untuk survei lokasi atau tanya jawab. Tidak ada biaya untuk mendaftar.
-          </p>
-          <ol className="mt-10 space-y-5 border-l border-line pl-6 text-sm text-muted">
-            <li><span className="font-semibold text-ink">1. Isi formulir.</span> Pesan WhatsApp disusun otomatis dari isian Anda.</li>
-            <li><span className="font-semibold text-ink">2. Kami hubungi.</span> Biasanya dalam 1–2 hari kerja.</li>
-            <li><span className="font-semibold text-ink">3. Survei & uji coba.</span> Untuk dapur: cek lokasi, pasang wadah, jemput pertama.</li>
-          </ol>
-        </div>
-
-        <div className="rounded-3xl border border-line bg-white/70 p-6 sm:p-8">
+    <>
           {done ? (
             <div role="status">
               <h2 className="font-display text-2xl font-bold text-ink">Terima kasih, {form.nama.split(' ')[0]}.</h2>
@@ -103,18 +100,7 @@ export default function Daftar() {
             </div>
           ) : (
             <form onSubmit={submit} noValidate={false}>
-              <fieldset>
-                <legend className="text-sm font-semibold text-ink">Saya mendaftar sebagai</legend>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {Object.entries(PERAN).map(([id, p]) => (
-                    <label key={id} className={`cursor-pointer rounded-2xl border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-moss has-[:focus-visible]:ring-offset-2 ${peran === id ? 'border-forest bg-forest text-paper' : 'border-line bg-paper text-ink hover:border-forest'}`}>
-                      <input type="radio" name="peran" value={id} checked={peran === id} onChange={() => setParams({ peran: id }, { replace: true })} className="sr-only" />
-                      <span className="block font-semibold">{p.label}</span>
-                      <span className={`mt-1 block text-xs ${peran === id ? 'text-paper/75' : 'text-muted'}`}>{p.hint}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <PilihPeran peran={peran} onChange={setPeran} />
 
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-ink">Nama lengkap
@@ -150,8 +136,6 @@ export default function Daftar() {
               </p>
             </form>
           )}
-        </div>
-      </div>
-    </section>
+    </>
   );
 }

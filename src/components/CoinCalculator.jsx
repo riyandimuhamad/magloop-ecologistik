@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { PRESETS } from '../content';
 import { DEFAULT_COIN_RULES } from '../lib/coinRules';
 
 const WEEKS_PER_MONTH = 4.33;
@@ -50,14 +49,14 @@ function Slider({ label, suffix, value, onChange, min, max, step }) {
 }
 
 /** Perkiraan GreenCoin per bulan, dengan contoh profil dapur. */
-export default function CoinCalculator({ rules = DEFAULT_COIN_RULES }) {
+export default function CoinCalculator({ rules = DEFAULT_COIN_RULES, presets = [] }) {
   const [kg, setKg] = useState(30);
   const [perWeek, setPerWeek] = useState(6);
   const monthKg = Math.round(kg * perWeek * WEEKS_PER_MONTH);
   const gc = monthKg * rules.dapurGcPerKg;
   const shownKg = useCountUp(monthKg);
   const shownRp = useCountUp(gc * rules.rpPerGc);
-  const activePreset = PRESETS.find((p) => p.kg === kg && p.perWeek === perWeek)?.label;
+  const activePreset = presets.find((p) => p.kg === kg && p.perWeek === perWeek)?.label;
 
   return (
     <div className="relative overflow-hidden rounded-[2rem] bg-forest p-6 text-paper shadow-[0_40px_80px_-40px_rgb(23_38_29/0.7)] sm:p-9">
@@ -66,7 +65,7 @@ export default function CoinCalculator({ rules = DEFAULT_COIN_RULES }) {
       </svg>
 
       <div className="relative flex flex-wrap gap-2" role="group" aria-label="Contoh profil dapur">
-        {PRESETS.map((p) => (
+        {presets.map((p) => (
           <button key={p.label} type="button" onClick={() => { setKg(p.kg); setPerWeek(p.perWeek); }} aria-pressed={activePreset === p.label}
             className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${activePreset === p.label ? 'bg-ochre text-ink' : 'bg-paper/10 text-paper hover:bg-paper/20'}`}>
             {p.label}
