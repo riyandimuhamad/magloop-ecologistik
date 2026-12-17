@@ -31,8 +31,24 @@ cp .env.example .env   # isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY (opsiona
 npm run dev            # http://localhost:5173
 ```
 
-Tanpa Supabase, situs jalan dengan isi bawaan dan formulir daftar lewat WhatsApp.
+Tanpa Supabase, situs jalan dengan isi bawaan dan formulir daftar lewat WhatsApp (tanpa login).
 Cara menyambungkan Supabase dan membuat admin pertama: **[docs/SUPABASE.md](docs/SUPABASE.md)**.
+
+### Akun admin
+
+Tidak ada akun atau kata sandi bawaan. Admin dibuat sekali di proyek Supabase Anda:
+
+1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2, 3, 4) di **SQL Editor**.
+2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di `.env`, lalu `npm run dev`.
+3. Daftar di http://localhost:5173/daftar dengan email dan kata sandi pilihan Anda.
+4. Di **SQL Editor**:
+
+   ```sql
+   update public.profiles set role = 'admin', status = 'aktif' where email = 'email-anda@contoh.com';
+   ```
+
+5. Masuk di http://localhost:5173/masuk dengan email dan kata sandi tadi. Akun driver dan operator diangkat
+   dari menu **Pengguna**.
 
 | Perintah | Fungsi |
 |---|---|
