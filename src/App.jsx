@@ -28,6 +28,12 @@ const KontenList = lazy(() => import('./app/admin/Konten').then((m) => ({ defaul
 const KontenEdit = lazy(() => import('./app/admin/Konten').then((m) => ({ default: m.KontenEdit })));
 const Produk = lazy(() => import('./app/admin/Produk'));
 const Log = lazy(() => import('./app/admin/Log'));
+const JemputList = lazy(() => import('./app/jemput/Jemput').then((m) => ({ default: m.JemputList })));
+const JemputBaru = lazy(() => import('./app/jemput/Jemput').then((m) => ({ default: m.JemputBaru })));
+const PickupDetail = lazy(() => import('./app/jemput/PickupDetail'));
+const Tugas = lazy(() => import('./app/jemput/Tugas'));
+const Terima = lazy(() => import('./app/jemput/Terima'));
+const AdminJemput = lazy(() => import('./app/jemput/AdminJemput'));
 
 const TITLE = 'Magloop — Sisa dapur jadi pupuk, tercatat setiap kilonya';
 
@@ -76,6 +82,12 @@ export default function App() {
             <Route path="lokasi" element={<LokasiList />} />
             <Route path="lokasi/baru" element={<LokasiBaru />} />
             <Route path="lokasi/:id" element={<LokasiDetail />} />
+            <Route path="jemput" element={<JemputList />} />
+            <Route path="jemput/baru" element={<JemputBaru />} />
+            <Route path="jemput/:id" element={<PickupDetail />} />
+            <Route path="tugas" element={<Tugas />} />
+            <Route path="terima" element={<Terima />} />
+            <Route path="admin/jemput" element={<AdminJemput />} />
             <Route path="admin/verifikasi" element={<Verifikasi />} />
             <Route path="admin/pengguna" element={<Pengguna />} />
             <Route path="admin/lokasi" element={<AdminLokasi />} />

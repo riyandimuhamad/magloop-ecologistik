@@ -18,15 +18,21 @@ const I = {
   text: 'M4 6h16M4 12h16M4 18h10',
   box: 'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7',
   log: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  truck: 'M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4z',
+  scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 006 0L6 7zm12 0l-3 7a3 3 0 006 0l-3-7z',
 };
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 function navFor(role) {
   const base = [{ to: '/app', label: 'Beranda', icon: I.home, end: true }];
-  if (role === 'dapur') base.push({ to: '/app/lokasi', label: 'Lokasi & QR', icon: I.pin });
+  if (role === 'dapur') base.push({ to: '/app/jemput', label: 'Jemput', icon: I.truck }, { to: '/app/lokasi', label: 'Lokasi & QR', icon: I.pin });
+  if (role === 'driver') base.push({ to: '/app/tugas', label: 'Tugas jemput', icon: I.truck });
+  if (role === 'operator') base.push({ to: '/app/terima', label: 'Terima setoran', icon: I.scale });
   if (role === 'admin') {
     base.push(
       { group: 'Kelola' },
+      { to: '/app/admin/jemput', label: 'Penjemputan', icon: I.truck },
+      { to: '/app/terima', label: 'Terima setoran', icon: I.scale },
       { to: '/app/admin/verifikasi', label: 'Verifikasi', icon: I.check },
       { to: '/app/admin/pengguna', label: 'Pengguna', icon: I.users },
       { to: '/app/admin/lokasi', label: 'Lokasi dapur', icon: I.pin },

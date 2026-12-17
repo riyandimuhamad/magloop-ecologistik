@@ -11,10 +11,14 @@ tarif GreenCoin, isi halaman depan, serta produk kasgot dari aplikasi.
 
 ## 2. Jalankan migrasi
 
-**SQL Editor → New query**, tempel seluruh isi
-[`supabase/migrations/20261217000000_fase2_akun_peran.sql`](../supabase/migrations/20261217000000_fase2_akun_peran.sql), lalu **Run**.
+**SQL Editor → New query**, tempel seluruh isi file berikut **berurutan**, masing-masing lalu **Run**:
 
-Migrasi ini membuat:
+1. [`supabase/migrations/20261217000000_fase2_akun_peran.sql`](../supabase/migrations/20261217000000_fase2_akun_peran.sql)
+2. [`supabase/migrations/20261218000000_fase3_jemput.sql`](../supabase/migrations/20261218000000_fase3_jemput.sql)
+
+Bila Anda memakai Supabase CLI, cukup `supabase db push`.
+
+Migrasi fase 2 membuat:
 
 | Tabel | Isi |
 |---|---|
@@ -24,6 +28,19 @@ Migrasi ini membuat:
 | `site_content` | Isi halaman depan yang diubah admin |
 | `products` | Produk kasgot dan harganya |
 | `audit_log` | Log setiap perubahan akun, lokasi, tarif, konten, produk |
+
+Migrasi fase 3 membuat:
+
+| Tabel / bucket | Isi |
+|---|---|
+| `pickups` | Setiap penjemputan: jadwal, driver, berat, nilai, foto, konfirmasi, potret tarif koin, timbang ulang |
+| `pickup_events` | Riwayat tiap perpindahan status (siapa, kapan, catatan) |
+| `pickup_cards` (view) | Jemput + nama lokasi, alamat, kontak; **tanpa** token QR |
+| Storage `pickup-photos` | Foto timbangan, privat, maks 5 MB, hanya gambar |
+
+Tabel `pickups` hanya bisa **dibaca** dari aplikasi. Setiap perubahan status lewat fungsi server yang memeriksa
+siapa pemanggilnya dan status saat itu, misalnya hanya driver yang ditugaskan yang bisa menimbang, dan hanya bila
+QR yang dipindai cocok dengan lokasi.
 
 Semua tabel memakai Row Level Security. Pengguna biasa tidak bisa mengubah peran atau status sendiri,
 tidak bisa memilih peran admin saat mendaftar, dan tidak bisa membaca data orang lain.
@@ -63,8 +80,11 @@ set role = 'admin', status = 'aktif'
 where email = 'email-anda@contoh.com';
 ```
 
-3. Muat ulang aplikasi. Menu admin muncul: Verifikasi, Pengguna, Lokasi dapur, GreenCoin, Konten situs,
-   Produk kasgot, Log aktivitas.
+3. Muat ulang aplikasi. Menu admin muncul: Penjemputan, Terima setoran, Verifikasi, Pengguna, Lokasi dapur,
+   GreenCoin, Konten situs, Produk kasgot, Log aktivitas.
+
+Akun **operator** rumah maggot dibuat dengan cara yang sama: daftar biasa, lalu ubah perannya menjadi Operator
+dari menu **Pengguna**.
 
 Admin berikutnya cukup diangkat dari menu **Pengguna**. Admin tidak bisa menurunkan atau menonaktifkan dirinya
 sendiri, supaya tidak ada yang terkunci tanpa sengaja.
@@ -82,3 +102,29 @@ Bagian konten yang belum pernah diubah memakai isi bawaan dari `src/content.js`.
 
 Perubahan tarif tidak berlaku surut. Versi terjadwal bisa dibatalkan sebelum tanggalnya tiba;
 versi yang sudah berlaku tidak bisa diubah atau dihapus.
+
+## Alur jemput (fase 3)
+
+1. **Jadwal.** Admin membuka *Penjemputan → Per tanggal* lalu *Buat jadwal rutin*: satu jemput untuk setiap lokasi
+   aktif yang hari jemputnya jatuh di tanggal itu. Aman diulang. Dapur juga bisa *Minta jemput* di luar jadwal.
+2. **Tugaskan.** Admin memilih driver (dan bisa mengubah tanggal/jam) di halaman jemput.
+3. **Di lokasi.** Driver menekan *Berangkat*, lalu *Pindai QR & timbang*: QR harus milik lokasi itu, lalu isi
+   berat, nilai A/B/C, 1–4 foto. Nilai C berarti tidak diangkut dan wajib diberi alasan.
+4. **Konfirmasi.** Dapur memeriksa berat dan foto, lalu *Ya, sesuai* atau *Tidak sesuai* (dengan alasan).
+   Saat dikonfirmasi, koin dihitung dengan tarif yang berlaku saat itu dan disimpan di setoran tersebut.
+   Keberatan diputuskan admin (berat dan nilai bisa dikoreksi; berat awal tetap tersimpan).
+5. **Diterima.** Operator rumah maggot menimbang ulang. Selisih lebih dari 10% (dan lebih dari 1 kg) ditandai.
+
+Tanda otomatis untuk ditinjau admin: berat lebih dari 3× perkiraan dapur, selisih timbang ulang, dan keberatan dapur.
+
+### Konfirmasi otomatis 24 jam (opsional)
+
+Setoran yang tidak ditanggapi dapur selama 24 jam bisa dikonfirmasi otomatis. Admin bisa menjalankannya dari
+halaman Penjemputan. Agar berjalan sendiri tiap jam, aktifkan **Database → Extensions → pg_cron**, lalu:
+
+```sql
+select cron.schedule('magloop-konfirmasi-otomatis', '7 * * * *', $$select public.auto_confirm_pickups(24)$$);
+```
+
+Saldo GreenCoin dan penukaran belum dibuka di fase ini: koin per setoran sudah tercatat dan akan menjadi dasar
+buku saldo di fase berikutnya.

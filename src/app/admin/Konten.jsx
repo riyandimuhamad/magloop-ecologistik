@@ -154,15 +154,18 @@ export function KontenEdit() {
   const s = SECTIONS[key];
   const { reload } = useSettings();
   const row = useLoad(() => supabase.from('site_content').select('*').eq('key', key).maybeSingle(), [key]);
+  // Pesan disimpan di sini: editor dimuat ulang setelah simpan (isi baru dari server), pesannya tetap tampil.
+  const [note, setNote] = useState(null);
+  const msg = note?.key === key ? note.msg : null;
+  const setMsg = (m) => setNote(m && { key, msg: m });
   if (!s) return <Notice tone="error">Bagian tidak dikenal.</Notice>;
   if (row.loading) return <Spinner />;
-  return <Editor key={`${key}-${row.data?.updated_at || 'bawaan'}`} k={key} s={s} saved={row.data} onSaved={() => { row.reload(); reload(); }} />;
+  return <Editor key={`${key}-${row.data?.updated_at || 'bawaan'}`} k={key} s={s} saved={row.data} msg={msg} setMsg={setMsg} onSaved={() => { row.reload(); reload(); }} />;
 }
 
-function Editor({ k, s, saved, onSaved }) {
+function Editor({ k, s, saved, onSaved, msg, setMsg }) {
   const [data, setData] = useState(() => formFor(k, saved?.data));
   const [busy, setBusy] = useState('');
-  const [msg, setMsg] = useState(null);
 
   const save = async (e) => {
     e.preventDefault();

@@ -6,6 +6,23 @@ import { useSettings } from '../lib/settings';
 import { rupiah } from '../lib/coinRules';
 import { Badge, Card, Empty, Spinner } from '../components/ui';
 import { daysText, SITE_KINDS } from './sites';
+import { OPEN, isoDate, kg, tanggalJemput } from './jemput/status';
+
+const pickCols = 'id,site_name,status,scheduled_date,scheduled_time,weight_kg,driver_id,driver_name';
+const usePickups = (filter) => useLoad(() => filter(supabase.from('pickup_cards').select(pickCols)).order('scheduled_date').limit(300), []);
+
+/** Kartu ringkas jemput: sorotan (angka besar) + baris berikutnya. */
+function PickupCard({ to, label, big, unit, line, cta, tone = 'light' }) {
+  const dark = tone === 'dark';
+  return (
+    <Link to={to} className={`group block rounded-2xl p-6 ${dark ? 'bg-forest text-paper' : 'border border-line bg-white/80'}`}>
+      <p className={`text-sm ${dark ? 'text-paper/70' : 'text-muted'}`}>{label}</p>
+      <p className={`mt-2 font-display text-5xl font-bold ${dark ? '' : 'text-ink'}`}>{big}<span className={`ml-2 text-lg font-medium ${dark ? 'text-paper/70' : 'text-muted'}`}>{unit}</span></p>
+      {line && <p className={`mt-1 text-sm ${dark ? 'text-paper/70' : 'text-muted'}`}>{line}</p>}
+      <p className={`mt-6 text-sm font-semibold group-hover:underline ${dark ? 'text-ochre' : 'text-forest'}`}>{cta}</p>
+    </Link>
+  );
+}
 
 const nf = new Intl.NumberFormat('id-ID');
 
@@ -43,16 +60,36 @@ function CoinCard() {
 
 function Dapur({ profile }) {
   const sites = useLoad(() => supabase.from('sites').select('*').order('created_at'), []);
+  const pk = usePickups((q) => q);
   const list = sites.data || [];
+  const picks = pk.data || [];
+  const waiting = picks.filter((p) => p.status === 'ditimbang');
+  const next = picks.find((p) => OPEN.includes(p.status) && p.status !== 'ditimbang' && p.scheduled_date >= isoDate());
+  const done = picks.filter((p) => p.status === 'dikonfirmasi' || p.status === 'diterima');
+  const totalKg = done.reduce((a, p) => a + Number(p.weight_kg || 0), 0);
   const steps = [
     { done: Boolean(profile.phone && profile.org_name), label: 'Lengkapi profil', to: '/app/profil' },
     { done: list.length > 0, label: 'Tambahkan lokasi dapur', to: '/app/lokasi/baru' },
     { done: list.some((s) => s.status === 'aktif'), label: 'Lokasi diverifikasi tim Magloop' },
-    { done: false, label: 'Cetak QR dan tempel di dekat titik ambil', to: list[0] ? `/app/lokasi/${list[0].id}` : undefined },
+    { done: picks.some((p) => p.weight_kg != null), label: 'Cetak QR dan tempel di dekat titik ambil', to: list[0] ? `/app/lokasi/${list[0].id}` : undefined },
   ];
   return (
     <>
       <Greeting profile={profile}>Dapur Anda di Magloop.</Greeting>
+      {waiting.length > 0 && (
+        <Link to={waiting.length === 1 ? `/app/jemput/${waiting[0].id}` : '/app/jemput'} className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ochre px-5 py-4 text-ink hover:bg-[#e6b75a]">
+          <span><b>{waiting.length} setoran menunggu konfirmasi Anda.</b> Periksa berat dan fotonya.</span>
+          <span className="font-semibold underline underline-offset-4">Periksa</span>
+        </Link>
+      )}
+      {list.some((s) => s.status === 'aktif') && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          <PickupCard to={next ? `/app/jemput/${next.id}` : '/app/jemput/baru'} tone="dark" label="Jemput berikutnya"
+            big={next ? tanggalJemput(next).split(',')[0] : '–'} unit={next?.scheduled_time ? next.scheduled_time.slice(0, 5) : ''}
+            line={next ? `${next.site_name} · ${next.driver_name || 'driver belum ditugaskan'}` : 'Belum ada jadwal terbuka.'} cta={next ? 'Lihat detail' : 'Minta jemput'} />
+          <PickupCard to="/app/jemput" label="Sudah disetor & dikonfirmasi" big={kg(totalKg).replace(' kg', '')} unit="kg" line={`${done.length} kali jemput`} cta="Riwayat jemput" />
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <div className="flex items-center justify-between gap-4">
@@ -86,8 +123,8 @@ function Dapur({ profile }) {
         ))}
       </ol>
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
-        <Soon title="Jadwal & riwayat jemput">Permintaan jemput, konfirmasi berat, dan riwayat setoran akan muncul di sini pada tahap berikutnya.</Soon>
-        <Soon title="Saldo GreenCoin">Saldo dihitung dari setoran yang Anda konfirmasi, setelah penjemputan berjalan.</Soon>
+        <Soon title="Saldo GreenCoin">Koin setiap setoran sudah dicatat saat Anda mengonfirmasi. Saldo dan penukaran dibuka pada tahap berikutnya.</Soon>
+        <Soon title="Laporan bulanan">Ringkasan kilogram yang dialihkan dari TPA per bulan akan tersedia pada tahap berikutnya.</Soon>
       </div>
     </>
   );
@@ -117,6 +154,8 @@ function Petani({ profile }) {
 
 function Driver({ profile }) {
   const { coin } = useSettings();
+  const pk = usePickups((q) => q.in('status', ['dijadwalkan', 'dalam_perjalanan']));
+  const today = (pk.data || []).filter((p) => p.scheduled_date <= isoDate());
   return (
     <>
       <Greeting profile={profile}>Siap menjemput.</Greeting>
@@ -126,7 +165,8 @@ function Driver({ profile }) {
           <p className="mt-2 font-display text-3xl font-bold">{nf.format(coin.driverGcPerKg)} GC <span className="text-base font-medium text-paper/70">per kg</span></p>
           <p className="mt-1 text-sm text-paper/70">≈ {rupiah(coin.driverGcPerKg * coin.rpPerGc)} per kg terkonfirmasi</p>
         </Card>
-        <Soon title="Tugas hari ini">Daftar jemput berurutan, pindai QR lokasi, timbang, dan foto akan muncul di sini pada tahap berikutnya.</Soon>
+        <PickupCard to="/app/tugas" label="Tugas hari ini" big={pk.loading ? '…' : today.length} unit="lokasi"
+          line={today[0] ? `Pertama: ${today[0].site_name}${today[0].scheduled_time ? `, ${today[0].scheduled_time.slice(0, 5)}` : ''}` : 'Belum ada tugas.'} cta="Buka tugas" />
       </div>
     </>
   );
@@ -136,18 +176,29 @@ function Operator({ profile }) {
   return (
     <>
       <Greeting profile={profile}>Rumah maggot.</Greeting>
-      <Soon title="Batch & panen">Penerimaan setoran, timbang ulang, batch, dan panen kasgot akan tersedia pada tahap berikutnya.</Soon>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <OperatorCard />
+        <Soon title="Batch & panen">Pencatatan batch larva, pakan harian, dan panen kasgot akan tersedia pada tahap berikutnya.</Soon>
+      </div>
     </>
   );
 }
 
+function OperatorCard() {
+  const pk = usePickups((q) => q.eq('status', 'dikonfirmasi'));
+  const list = pk.data || [];
+  return <PickupCard to="/app/terima" tone="dark" label="Setoran menunggu diterima" big={pk.loading ? '…' : list.length} unit="setoran"
+    line={list.length ? `± ${kg(list.reduce((a, p) => a + Number(p.weight_kg || 0), 0))} dalam perjalanan` : 'Tidak ada yang menunggu.'} cta="Terima setoran" />;
+}
+
 function Admin({ profile }) {
   const stats = useLoad(async () => {
-    const [p, s] = await Promise.all([
+    const [p, s, j] = await Promise.all([
       supabase.from('profiles').select('id,role,status'),
       supabase.from('sites').select('id,status'),
+      supabase.from('pickups').select('id,status,driver_id,flags').in('status', ['diminta', 'dijadwalkan', 'dipersoalkan', 'ditimbang']),
     ]);
-    return { data: { profiles: p.data || [], sites: s.data || [] }, error: p.error || s.error };
+    return { data: { profiles: p.data || [], sites: s.data || [], pickups: j.data || [] }, error: p.error || s.error || j.error };
   }, []);
   const { coin } = useSettings();
   if (stats.loading) return <Spinner />;
@@ -155,11 +206,15 @@ function Admin({ profile }) {
   const ss = stats.data?.sites || [];
   const pending = ps.filter((x) => x.status === 'menunggu').length;
   const sitesPending = ss.filter((x) => x.status === 'menunggu').length;
+  const js = stats.data?.pickups || [];
+  const pickAction = js.filter((x) => x.status === 'diminta' || (x.status === 'dijadwalkan' && !x.driver_id)).length;
+  const disputes = js.filter((x) => x.status === 'dipersoalkan').length;
   const byRole = ['dapur', 'petani', 'driver', 'operator'].map((r) => [r, ps.filter((x) => x.role === r && x.status === 'aktif').length]);
   return (
     <>
       <Greeting profile={profile}>Ringkasan hari ini.</Greeting>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <PickupCard to="/app/admin/jemput" label="Jemput perlu tindakan" big={pickAction} unit="jemput" line={`${disputes} keberatan dapur menunggu keputusan`} cta="Buka penjemputan" />
         <Link to="/app/admin/verifikasi" className="group rounded-2xl bg-forest p-6 text-paper">
           <p className="text-sm text-paper/70">Menunggu verifikasi</p>
           <p className="mt-2 font-display text-5xl font-bold">{pending}<span className="ml-2 text-lg font-medium text-paper/70">akun</span></p>
