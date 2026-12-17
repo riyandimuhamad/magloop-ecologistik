@@ -188,7 +188,7 @@ Perubahan status dan penulisan ledger lewat fungsi server yang memeriksa peran d
 | **3** ✓ | Alur jemput lengkap (jadwal/minta → pindai QR → timbang + foto → konfirmasi/keberatan → terima di rumah maggot) | Operasional harian berjalan |
 | **4** ✓ | Ledger GreenCoin + penukaran (ajukan, tahan koin, transfer manual + referensi, tolak/batal mengembalikan koin, koreksi beralasan) | Insentif berjalan dengan aman |
 | **5** ✓ | Rumah maggot (batch dari setoran diterima, panen, stok dari riwayat) + pesanan kasgot (konfirmasi stok & ongkir, transfer manual + bukti, kirim, terima, ulasan) | Rantai sirkular tertutup |
-| **6** | Laporan dampak, ekspor, notifikasi WA | Siap dipresentasikan ke mitra/pendana |
+| **6** ✓ | Laporan dampak (kg dialihkan dari TPA per bulan & lokasi, produksi, penjualan, koin) + cetak/PDF, ekspor CSV, notifikasi WhatsApp lewat antrean + fungsi server | Siap dipresentasikan ke mitra/pendana |
 | **7** | PWA offline ringan, saran AI untuk kualitas foto | Kenyamanan driver di lapangan |
 
 ## 8. Di luar cakupan v1

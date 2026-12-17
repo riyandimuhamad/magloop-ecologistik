@@ -8,6 +8,7 @@ export default function Profil() {
   const { profile, user, refreshProfile } = useAuth();
   const [form, setForm] = useState({
     full_name: profile.full_name || '', phone: formatPhone(profile.phone), org_name: profile.org_name || '', city: profile.city || '',
+    wa_notify: profile.wa_notify !== false,
   });
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export default function Profil() {
     if (phone && !validPhone(phone)) return setMsg({ tone: 'error', text: 'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.' });
     setBusy(true);
     const { error } = await supabase.from('profiles').update({
-      full_name: form.full_name.trim(), phone, org_name: form.org_name.trim() || null, city: form.city.trim() || null,
+      full_name: form.full_name.trim(), phone, org_name: form.org_name.trim() || null, city: form.city.trim() || null, wa_notify: form.wa_notify,
     }).eq('id', profile.id);
     setBusy(false);
     if (error) return setMsg({ tone: 'error', text: pesanGalat(error) });
@@ -50,6 +51,11 @@ export default function Profil() {
             <Field label="Nomor WhatsApp">{(a) => <Input {...a} type="tel" inputMode="tel" placeholder="0812 3456 7890" value={form.phone} onChange={set('phone')} />}</Field>
             <Field label="Kota / kabupaten">{(a) => <Input {...a} value={form.city} onChange={set('city')} maxLength={80} />}</Field>
             <Field label={profile.role === 'driver' ? 'Jenis kendaraan' : 'Nama usaha / kelompok'} className="sm:col-span-2">{(a) => <Input {...a} value={form.org_name} onChange={set('org_name')} maxLength={160} />}</Field>
+            <label className="flex items-start gap-3 rounded-xl bg-sand/60 p-4 text-sm sm:col-span-2">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1f3d2b]" checked={form.wa_notify} onChange={(e) => setForm((f) => ({ ...f, wa_notify: e.target.checked }))} />
+              <span><span className="font-semibold text-ink">Kabari saya lewat WhatsApp</span><br />
+                <span className="text-muted">Jadwal jemput, hasil timbang, penukaran koin, dan status pesanan dikirim ke nomor di atas.</span></span>
+            </label>
           </div>
           {msg && <Notice tone={msg.tone} className="mt-5">{msg.text}</Notice>}
           <Button type="submit" busy={busy} className="mt-6">Simpan profil</Button>

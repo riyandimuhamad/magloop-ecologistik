@@ -44,6 +44,9 @@ const AdminPesanan = lazy(() => import('./app/pesanan/AdminPesanan'));
 const Toko = lazy(() => import('./app/pesanan/Toko'));
 const BatchList = lazy(() => import('./app/produksi/Batch').then((m) => ({ default: m.BatchList })));
 const BatchDetail = lazy(() => import('./app/produksi/Batch').then((m) => ({ default: m.BatchDetail })));
+const Laporan = lazy(() => import('./app/laporan/Laporan'));
+const Dampak = lazy(() => import('./app/laporan/Dampak'));
+const Notifikasi = lazy(() => import('./app/laporan/Notifikasi'));
 const Stok = lazy(() => import('./app/produksi/Stok'));
 const SaldoDetail = lazy(() => import('./app/koin/AdminSaldo').then((m) => ({ default: m.SaldoDetail })));
 
@@ -112,6 +115,9 @@ export default function App() {
             <Route path="batch" element={<BatchList />} />
             <Route path="batch/:id" element={<BatchDetail />} />
             <Route path="stok" element={<Stok />} />
+            <Route path="dampak" element={<Dampak />} />
+            <Route path="admin/laporan" element={<Laporan />} />
+            <Route path="admin/notifikasi" element={<Notifikasi />} />
             <Route path="admin/verifikasi" element={<Verifikasi />} />
             <Route path="admin/pengguna" element={<Pengguna />} />
             <Route path="admin/lokasi" element={<AdminLokasi />} />

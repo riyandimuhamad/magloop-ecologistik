@@ -39,16 +39,6 @@ function Greeting({ profile, children }) {
   );
 }
 
-/** Kartu "segera hadir" yang jujur: fitur fase berikutnya, tanpa angka palsu. */
-function Soon({ title, children }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-line p-5">
-      <p className="font-semibold text-ink">{title}</p>
-      <p className="mt-1 text-sm text-muted">{children}</p>
-    </div>
-  );
-}
-
 /** Saldo koin (dari buku koin) + tarif yang berlaku. */
 function CoinCard({ role }) {
   const { coin } = useSettings();
@@ -132,10 +122,18 @@ function Dapur({ profile }) {
         ))}
       </ol>
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
-        <Soon title="Laporan bulanan">Ringkasan kilogram yang dialihkan dari TPA per bulan akan tersedia pada tahap berikutnya.</Soon>
+        <ImpactCard />
       </div>
     </>
   );
+}
+
+function ImpactCard() {
+  const r = useLoad(() => supabase.rpc('my_impact'), []);
+  const d = r.data;
+  const last = d?.months?.[d.months.length - 1];
+  return <PickupCard to="/app/dampak" label="Dialihkan dari TPA" big={r.loading ? '…' : nf.format(Number(d?.total_kg || 0))} unit="kg"
+    line={`Bulan ini ${kg(last?.kg || 0)}`} cta="Lihat dampak" />;
 }
 
 function Petani({ profile }) {

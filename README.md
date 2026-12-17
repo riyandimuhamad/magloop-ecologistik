@@ -21,7 +21,12 @@ Rencana produk lengkap (peran, alur, aturan GreenCoin, model data, tahapan): **[
   dari katalog; admin mengonfirmasi stok dan ongkir; petani transfer dan mengunggah bukti; admin memeriksa;
   operator mengirim; petani menandai diterima dan memberi ulasan.
 
-Laporan dampak, ekspor, dan notifikasi WA menyusul di fase berikutnya.
+- **Fase 6:** laporan dampak untuk admin (kg dialihkan dari TPA per bulan dan per lokasi, panen, penjualan,
+  koin; bisa dicetak/simpan PDF), ekspor CSV, halaman *Dampak* untuk dapur, dan notifikasi WhatsApp. Pesan
+  diantrekan oleh database dan dikirim fungsi server `kirim-wa` lewat Fonnte; tanpa gerbang, admin bisa
+  mengirim manual dari halaman Notifikasi WA. Setiap pengguna bisa mematikan notifikasi di profilnya.
+
+PWA offline dan saran AI untuk foto menyusul di fase berikutnya.
 
 > Versi sebelumnya (prototipe Flutter + Firebase untuk kompetisi Juara Vibe Coding 2026) tetap ada di riwayat git.
 
@@ -42,7 +47,7 @@ Cara menyambungkan Supabase dan membuat admin pertama: **[docs/SUPABASE.md](docs
 
 Tidak ada akun atau kata sandi bawaan. Admin dibuat sekali di proyek Supabase Anda:
 
-1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2, 3, 4, 5) di **SQL Editor**.
+1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2 sampai 6) di **SQL Editor**.
 2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di `.env`, lalu `npm run dev`.
 3. Daftar di http://localhost:5173/daftar dengan email dan kata sandi pilihan Anda.
 4. Di **SQL Editor**:

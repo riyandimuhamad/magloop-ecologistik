@@ -22,13 +22,15 @@ const I = {
   wallet: 'M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2zm14 7h.01',
   bag: 'M5 8h14l-1 12H6L5 8zm4 0V6a3 3 0 016 0v2',
   layers: 'M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5M3 16l9 5 9-5',
+  chart: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  bell: 'M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8m4.5 12a1.5 1.5 0 003 0',
   scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 006 0L6 7zm12 0l-3 7a3 3 0 006 0l-3-7z',
 };
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 function navFor(role) {
   const base = [{ to: '/app', label: 'Beranda', icon: I.home, end: true }];
-  if (role === 'dapur') base.push({ to: '/app/jemput', label: 'Jemput', icon: I.truck }, { to: '/app/koin', label: 'GreenCoin', icon: I.coin }, { to: '/app/lokasi', label: 'Lokasi & QR', icon: I.pin });
+  if (role === 'dapur') base.push({ to: '/app/jemput', label: 'Jemput', icon: I.truck }, { to: '/app/koin', label: 'GreenCoin', icon: I.coin }, { to: '/app/dampak', label: 'Dampak', icon: I.chart }, { to: '/app/lokasi', label: 'Lokasi & QR', icon: I.pin });
   if (role === 'driver') base.push({ to: '/app/tugas', label: 'Tugas jemput', icon: I.truck }, { to: '/app/koin', label: 'Upah & koin', icon: I.coin });
   if (role === 'petani') base.push({ to: '/app/katalog', label: 'Pesan kasgot', icon: I.bag }, { to: '/app/pesanan', label: 'Pesanan saya', icon: I.box });
   if (role === 'operator') base.push({ to: '/app/terima', label: 'Terima setoran', icon: I.scale }, { to: '/app/batch', label: 'Batch & panen', icon: I.layers }, { to: '/app/stok', label: 'Stok', icon: I.box }, { to: '/app/pesanan-masuk', label: 'Kirim pesanan', icon: I.truck });
@@ -41,6 +43,7 @@ function navFor(role) {
       { to: '/app/batch', label: 'Batch & panen', icon: I.layers },
       { to: '/app/stok', label: 'Stok', icon: I.box },
       { to: '/app/admin/penukaran', label: 'Penukaran koin', icon: I.wallet },
+      { to: '/app/admin/laporan', label: 'Laporan & ekspor', icon: I.chart },
       { to: '/app/admin/saldo', label: 'Saldo pengguna', icon: I.coin },
       { to: '/app/admin/verifikasi', label: 'Verifikasi', icon: I.check },
       { to: '/app/admin/pengguna', label: 'Pengguna', icon: I.users },
@@ -50,6 +53,7 @@ function navFor(role) {
       { to: '/app/admin/konten', label: 'Konten situs', icon: I.text },
       { to: '/app/admin/produk', label: 'Produk kasgot', icon: I.box },
       { to: '/app/admin/toko', label: 'Pembayaran toko', icon: I.wallet },
+      { to: '/app/admin/notifikasi', label: 'Notifikasi WA', icon: I.bell },
       { to: '/app/admin/log', label: 'Log aktivitas', icon: I.log },
     );
   }
@@ -102,8 +106,8 @@ function Shell() {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="hidden border-r border-line bg-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:p-5">
+    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr] print:block">
+      <aside className="hidden print:!hidden border-r border-line bg-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:p-5">
         <Link to="/" aria-label="Magloop, ke halaman depan" className="px-2"><Logo /></Link>
         <div className="mt-8 flex-1 overflow-y-auto">{nav}</div>
         <div className="border-t border-line pt-4">
@@ -113,7 +117,7 @@ function Shell() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex print:hidden h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur lg:hidden">
         <Link to="/app" aria-label="Beranda aplikasi"><Logo /></Link>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-aplikasi" className="rounded-lg p-2 text-ink" aria-label={open ? 'Tutup menu' : 'Buka menu'}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h10" />}</svg>
@@ -126,7 +130,7 @@ function Shell() {
         </div>
       )}
 
-      <main id="isi" className="min-w-0 px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <main id="isi" className="min-w-0 px-4 py-8 sm:px-8 lg:px-12 lg:py-12 print:p-0">
         <div className="mx-auto max-w-5xl">
           {allowed ? <Outlet /> : <StatusPanel profile={profile} wa={wa} />}
         </div>

@@ -17,6 +17,7 @@ tarif GreenCoin, isi halaman depan, serta produk kasgot dari aplikasi.
 2. [`supabase/migrations/20261218000000_fase3_jemput.sql`](../supabase/migrations/20261218000000_fase3_jemput.sql)
 3. [`supabase/migrations/20261219000000_fase4_greencoin.sql`](../supabase/migrations/20261219000000_fase4_greencoin.sql)
 4. [`supabase/migrations/20261220000000_fase5_produksi_pesanan.sql`](../supabase/migrations/20261220000000_fase5_produksi_pesanan.sql)
+5. [`supabase/migrations/20261221000000_fase6_laporan_notifikasi.sql`](../supabase/migrations/20261221000000_fase6_laporan_notifikasi.sql)
 
 Bila Anda memakai Supabase CLI, cukup `supabase db push`.
 
@@ -173,3 +174,53 @@ Akun yang sudah punya catatan koin tidak bisa dihapus dari Supabase (catatan dil
   Operator atau admin menandai dikirim dengan nama kurir/resi. Petani menandai diterima dan bisa memberi ulasan sekali.
 - **Batal.** Petani bisa membatalkan sebelum mengirim bukti; admin sampai sebelum dikirim. Stok yang sudah dipotong
   kembali otomatis. Pengembalian dana untuk pesanan yang sudah dibayar dilakukan manual di luar aplikasi.
+
+## Laporan & ekspor (fase 6)
+
+- **Laporan dampak** (menu *Laporan & ekspor*, khusus admin) dihitung fungsi `impact_report` dari data tercatat:
+  - *Dialihkan dari TPA* = berat timbang setoran berstatus dikonfirmasi/diterima, menurut tanggal timbang (WIB).
+    Setoran nilai C tidak dihitung.
+  - Kasgot & larva dipanen, kasgot terjual (pesanan yang sudah dibayar, tanpa ongkir), koin terbit, rupiah ditransfer.
+  - Tidak ada perhitungan emisi karbon.
+- **Cetak / simpan PDF** memakai dialog cetak peramban; menu dan tombol ekspor otomatis disembunyikan.
+- **Ekspor CSV**: setoran, buku koin, penukaran, pesanan, batch, dan riwayat stok untuk rentang yang dipilih.
+  Berkas memakai UTF-8 + BOM (langsung rapi di Excel) dan sel yang diawali `=`, `+`, `-`, `@` diberi tanda `'`
+  agar tidak dijalankan sebagai rumus.
+- Dapur melihat ringkasan 12 bulannya sendiri di menu *Dampak*.
+
+## Notifikasi WhatsApp (fase 6)
+
+Cara kerja: pemicu di database menulis pesan ke tabel `notifications` (antrean) saat ada peristiwa, misalnya
+jemput dijadwalkan, hasil timbang, pesanan dikonfirmasi, atau penukaran ditransfer. Fungsi server `kirim-wa`
+mengambil antrean dan mengirimnya lewat [Fonnte](https://fonnte.com). Token Fonnte hanya disimpan di server.
+
+1. **Nyalakan dari aplikasi.** Admin → *Notifikasi WA*: centang *Nyalakan*, isi WhatsApp admin dan alamat aplikasi,
+   pilih peristiwa. Selama belum dinyalakan, tidak ada pesan yang diantrekan.
+2. **Tanpa gerbang pun bisa dipakai.** Pesan yang menunggu bisa dibuka dengan tombol *Buka di WhatsApp*
+   (teks sudah terisi), lalu *Tandai sudah dikirim*.
+3. **Pasang pengiriman otomatis** (perlu [Supabase CLI](https://supabase.com/docs/guides/cli)):
+
+   ```bash
+   supabase functions deploy kirim-wa --no-verify-jwt
+   supabase secrets set FONNTE_TOKEN=token-perangkat-dari-fonnte KIRIM_WA_SECRET=kata-acak-panjang
+   ```
+
+   Lalu jadwalkan tiap menit. Aktifkan **Database → Extensions → pg_cron** dan **pg_net**, simpan rahasia di Vault,
+   kemudian jalankan di SQL Editor (ganti `PROJECT-REF` dan isi rahasia yang sama dengan `KIRIM_WA_SECRET`):
+
+   ```sql
+   select vault.create_secret('kata-acak-panjang', 'kirim_wa_secret');
+   select cron.schedule('magloop-kirim-wa', '* * * * *', $$
+     select net.http_post(
+       url := 'https://PROJECT-REF.supabase.co/functions/v1/kirim-wa',
+       headers := jsonb_build_object('x-cron-secret',
+         (select decrypted_secret from vault.decrypted_secrets where name = 'kirim_wa_secret'))
+     )
+   $$);
+   ```
+
+4. Klik *Kirim pesan uji ke admin*. Dalam semenit pesan masuk ke WhatsApp admin dan statusnya *Terkirim*.
+
+Pesan yang gagal dicoba ulang sampai 3 kali, lalu berstatus *Gagal* (bisa dikirim ulang dari aplikasi).
+Fungsi mengirim paling banyak 20 pesan per panggilan dengan jeda 1,5 detik agar tidak dianggap spam.
+Nomor WhatsApp dan isi pesan dikirim ke Fonnte sebagai pihak pengirim; sebutkan ini di kebijakan privasi program.
