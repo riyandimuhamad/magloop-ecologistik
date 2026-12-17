@@ -74,7 +74,9 @@ Pembayaran tahap awal: transfer/QRIS dengan unggah bukti, dicek admin. Gerbang p
 
 ### 3.5 GreenCoin
 
-| Aturan | Nilai |
+Semua angka di bawah ini **bisa diatur admin** di halaman *Pengaturan GreenCoin*. Tabel ini hanya nilai awal.
+
+| Aturan | Nilai awal |
 |---|---|
 | Dapur, per kg terkonfirmasi (nilai A/B) | 10 GC |
 | Driver, per kg terkonfirmasi | 10 GC |
@@ -88,6 +90,24 @@ Prinsip keamanan koin:
 - Saldo **tidak pernah disimpan sebagai angka yang bisa diubah**. Saldo = jumlah semua baris di buku besar (ledger).
 - Baris ledger **hanya ditulis oleh server** (fungsi database), tidak pernah langsung dari aplikasi.
 - Baris ledger tidak bisa diedit atau dihapus. Koreksi dibuat sebagai baris baru bertanda *koreksi* beserta alasan dan nama admin.
+
+#### Pengaturan koin yang dinamis
+
+Admin bisa mengubah: GC per kg untuk dapur, GC per kg untuk driver, nilai tukar (Rp per GC), minimal tukar,
+dan persentase koin untuk setoran nilai B.
+
+- **Berversi, bukan ditimpa.** Setiap perubahan menjadi baris baru di `coin_settings` dengan tanggal *berlaku mulai*,
+  nama admin, dan alasan (wajib). Aturan yang berlaku = versi terbaru yang tanggal mulainya sudah lewat.
+  Admin bisa menjadwalkan perubahan untuk tanggal mendatang.
+- **Tidak berlaku surut.** Setiap baris ledger menyimpan tarif yang dipakai saat dihitung (`tarif_gc_per_kg`,
+  `settings_id`). Mengubah tarif tidak mengubah saldo atau riwayat yang sudah ada. Penukaran menyimpan nilai tukar
+  saat diajukan.
+- **Hanya admin yang menulis.** Perubahan lewat fungsi database `set_coin_settings()` yang memeriksa peran admin
+  dan batas wajar (misalnya tarif 1–100 GC/kg); semua pengguna boleh membaca aturan yang berlaku.
+- **Terlihat dampaknya.** Formulir menampilkan pratinjau: contoh setoran 20 kg sebelum vs sesudah, dan perkiraan
+  rupiah per bulan dari rata-rata setoran 30 hari terakhir.
+- **Tercatat.** Setiap perubahan masuk `audit_log`, dan pengguna melihat pemberitahuan di aplikasi bila tarif berubah.
+- Halaman depan dan kalkulator membaca aturan yang sedang berlaku, jadi angkanya selalu sama dengan aplikasi.
 
 ## 4. Fitur per halaman
 
@@ -125,6 +145,7 @@ Prinsip keamanan koin:
 - Kelola lokasi dapur, driver, jadwal.
 - Peninjauan data janggal (selisih berat, nilai C, berat tak wajar).
 - Persetujuan penukaran koin.
+- Pengaturan GreenCoin: tarif dapur & driver, nilai tukar, minimal tukar, persentase nilai B; berversi, dengan pratinjau dan riwayat.
 - Laporan: kg dialihkan dari TPA per bulan/lokasi, koin beredar, produksi, penjualan. Ekspor CSV.
 
 ## 5. Model data (Supabase / Postgres)
@@ -134,7 +155,8 @@ Prinsip keamanan koin:
 | `profiles` | id (= auth user), role, nama, telepon, status verifikasi |
 | `sites` | id, owner_id (dapur), nama, alamat, koordinat, qr_token, jadwal rutin |
 | `pickups` | id, site_id, driver_id, status, diminta/dijadwalkan/ditimbang pada, perkiraan_kg, berat_kg, nilai (A/B/C), foto, dikonfirmasi_pada, berat_terima_kg |
-| `ledger` | id, user_id, jumlah (+/−), jenis (setoran, upah, tukar, koreksi), pickup_id, dibuat_oleh, alasan, waktu |
+| `coin_settings` | id, berlaku_mulai, dapur_gc_per_kg, driver_gc_per_kg, rp_per_gc, minimal_tukar_gc, persen_nilai_b, dibuat_oleh, alasan |
+| `ledger` | id, user_id, jumlah (+/−), jenis (setoran, upah, tukar, koreksi), pickup_id, tarif_gc_per_kg, settings_id, dibuat_oleh, alasan, waktu |
 | `redemptions` | id, user_id, gc, rupiah, metode, tujuan, status, diproses_oleh |
 | `batches` | id, mulai, selesai, kg_masuk, kg_kasgot, kg_larva |
 | `products` | id, nama, kemasan_kg, harga, aktif |
@@ -161,7 +183,7 @@ Perubahan status dan penulisan ledger lewat fungsi server yang memeriksa peran d
 | Fase | Isi | Hasil yang bisa dipakai |
 |---|---|---|
 | **1** | Landing page, rencana produk, fondasi proyek | Situs publik + daftar minat via WhatsApp |
-| **2** | Akun & peran, verifikasi admin, lokasi dapur + QR | Dapur & petani bisa daftar dan masuk |
+| **2** | Akun & peran, verifikasi admin, lokasi dapur + QR, pengaturan GreenCoin oleh admin | Dapur & petani bisa daftar dan masuk; tarif koin diatur dari admin |
 | **3** | Alur jemput lengkap (minta → timbang → konfirmasi) | Operasional harian berjalan |
 | **4** | Ledger GreenCoin + penukaran | Insentif berjalan dengan aman |
 | **5** | Rumah maggot (batch, panen, stok) + pesanan kasgot | Rantai sirkular tertutup |

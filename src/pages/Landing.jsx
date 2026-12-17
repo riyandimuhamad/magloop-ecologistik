@@ -7,7 +7,8 @@ import CoinCalculator from '../components/CoinCalculator';
 import Reveal from '../components/Reveal';
 import Phone from '../components/phone/Phone';
 import { ScreenHome, ScreenKasgot, ScreenScan } from '../components/phone/Screens';
-import { ACCEPTED, COIN_RULES, FAQ, GRADES, REJECTED, ROLES } from '../content';
+import { ACCEPTED, FAQ, GRADES, REJECTED, ROLES } from '../content';
+import { coinRuleRows, DEFAULT_COIN_RULES, gradeBCoinText } from '../lib/coinRules';
 
 const ROLE_SCREENS = { dapur: ScreenHome, petani: ScreenKasgot, driver: ScreenScan };
 
@@ -61,6 +62,8 @@ function Roles() {
 }
 
 export default function Landing() {
+  // Fase 2: diganti aturan yang berlaku dari tabel coin_settings (diatur admin).
+  const coin = DEFAULT_COIN_RULES;
   return (
     <>
       {/* Pembuka */}
@@ -143,7 +146,7 @@ export default function Landing() {
               {GRADES.map((g) => (
                 <div key={g.g} className="flex gap-4 bg-paper p-5">
                   <span className={`font-display text-4xl font-bold leading-none ${g.g === 'C' ? 'text-soil' : 'text-forest'}`}>{g.g}</span>
-                  <div><p className="font-semibold text-ink">{g.label}</p><p className="mt-1 text-sm text-muted">{g.body}</p></div>
+                  <div><p className="font-semibold text-ink">{g.label}</p><p className="mt-1 text-sm text-muted">{g.body}{g.coinB && ` ${gradeBCoinText(coin)}`}</p></div>
                 </div>
               ))}
             </div>
@@ -160,7 +163,7 @@ export default function Landing() {
               Setiap kilogram yang Anda konfirmasi menjadi GreenCoin, dan GreenCoin bisa ditukar ke rekening atau e-wallet.
             </p>
             <dl className="mt-10 space-y-5">
-              {COIN_RULES.map((r) => (
+              {coinRuleRows(coin).map((r) => (
                 <div key={r.k} className="flex items-baseline gap-4">
                   <dt className="w-32 shrink-0 text-sm text-muted">{r.k}</dt>
                   <dd><span className="font-display text-xl font-bold text-ink">{r.v}</span><span className="block text-sm text-muted">{r.note}</span></dd>
@@ -168,7 +171,7 @@ export default function Landing() {
               ))}
             </dl>
           </Reveal>
-          <Reveal delay={120}><CoinCalculator /></Reveal>
+          <Reveal delay={120}><CoinCalculator rules={coin} /></Reveal>
         </div>
       </section>
 

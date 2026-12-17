@@ -50,13 +50,6 @@ export const ROLES = [
   },
 ];
 
-export const COIN_RULES = [
-  { k: 'Dapur mitra', v: '10 GC per kg', note: 'untuk setoran bernilai A atau B yang sudah Anda konfirmasi' },
-  { k: 'Driver', v: '10 GC per kg', note: 'untuk setiap kilogram yang terkonfirmasi dan diserahkan ke rumah maggot' },
-  { k: 'Nilai tukar', v: '10 GC = Rp1.000', note: 'ditukar ke rekening bank atau e-wallet' },
-  { k: 'Minimal tukar', v: '500 GC', note: 'setara Rp50.000; diproses tim dalam hari kerja' },
-];
-
 export const ACCEPTED = [
   'Sisa nasi, mi, roti, dan olahan tepung',
   'Sayur, kulit dan potongan buah',
@@ -75,7 +68,7 @@ export const REJECTED = [
 
 export const GRADES = [
   { g: 'A', label: 'Bersih', body: 'Hanya sisa makanan. Koin penuh.' },
-  { g: 'B', label: 'Perlu sortir ringan', body: 'Ada sedikit kontaminan yang dipisah driver. Koin penuh, dengan catatan.' },
+  { g: 'B', label: 'Perlu sortir ringan', body: 'Ada sedikit kontaminan yang dipisah driver.', coinB: true },
   { g: 'C', label: 'Ditolak', body: 'Kontaminan terlalu banyak. Tidak diangkut, foto dan alasannya dikirim ke Anda.' },
 ];
 

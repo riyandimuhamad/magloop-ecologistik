@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { PRESETS } from '../content';
+import { DEFAULT_COIN_RULES } from '../lib/coinRules';
 
-const GC_PER_KG = 10;
-const RP_PER_GC = 100;
 const WEEKS_PER_MONTH = 4.33;
 const nf = new Intl.NumberFormat('id-ID');
 
@@ -51,13 +50,13 @@ function Slider({ label, suffix, value, onChange, min, max, step }) {
 }
 
 /** Perkiraan GreenCoin per bulan, dengan contoh profil dapur. */
-export default function CoinCalculator() {
+export default function CoinCalculator({ rules = DEFAULT_COIN_RULES }) {
   const [kg, setKg] = useState(30);
   const [perWeek, setPerWeek] = useState(6);
   const monthKg = Math.round(kg * perWeek * WEEKS_PER_MONTH);
-  const gc = monthKg * GC_PER_KG;
+  const gc = monthKg * rules.dapurGcPerKg;
   const shownKg = useCountUp(monthKg);
-  const shownRp = useCountUp(gc * RP_PER_GC);
+  const shownRp = useCountUp(gc * rules.rpPerGc);
   const activePreset = PRESETS.find((p) => p.kg === kg && p.perWeek === perWeek)?.label;
 
   return (
