@@ -7,6 +7,7 @@ import Logo from '../components/Logo';
 import { Notice, Spinner } from '../components/ui';
 import { formatPhone } from '../lib/phone';
 import { contactOf, useSettings } from '../lib/settings';
+import { QueueBar } from './jemput/Antrean';
 
 const I = {
   home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
@@ -130,11 +131,14 @@ function Shell() {
         </div>
       )}
 
+      <div className="min-w-0">
+      <QueueBar userId={profile.id} isDriver={profile.role === 'driver' && active} />
       <main id="isi" className="min-w-0 px-4 py-8 sm:px-8 lg:px-12 lg:py-12 print:p-0">
         <div className="mx-auto max-w-5xl">
           {allowed ? <Outlet /> : <StatusPanel profile={profile} wa={wa} />}
         </div>
       </main>
+      </div>
     </div>
   );
 }

@@ -18,6 +18,7 @@ tarif GreenCoin, isi halaman depan, serta produk kasgot dari aplikasi.
 3. [`supabase/migrations/20261219000000_fase4_greencoin.sql`](../supabase/migrations/20261219000000_fase4_greencoin.sql)
 4. [`supabase/migrations/20261220000000_fase5_produksi_pesanan.sql`](../supabase/migrations/20261220000000_fase5_produksi_pesanan.sql)
 5. [`supabase/migrations/20261221000000_fase6_laporan_notifikasi.sql`](../supabase/migrations/20261221000000_fase6_laporan_notifikasi.sql)
+6. [`supabase/migrations/20261222000000_fase7_luring_saran_foto.sql`](../supabase/migrations/20261222000000_fase7_luring_saran_foto.sql)
 
 Bila Anda memakai Supabase CLI, cukup `supabase db push`.
 
@@ -224,3 +225,52 @@ mengambil antrean dan mengirimnya lewat [Fonnte](https://fonnte.com). Token Fonn
 Pesan yang gagal dicoba ulang sampai 3 kali, lalu berstatus *Gagal* (bisa dikirim ulang dari aplikasi).
 Fungsi mengirim paling banyak 20 pesan per panggilan dengan jeda 1,5 detik agar tidak dianggap spam.
 Nomor WhatsApp dan isi pesan dikirim ke Fonnte sebagai pihak pengirim; sebutkan ini di kebijakan privasi program.
+
+## Driver tanpa sinyal (fase 7)
+
+Aplikasi adalah PWA: driver bisa memasangnya dari menu *Profil → Pasang di ponsel* (Android/Chrome) atau
+*Bagikan → Tambahkan ke Layar Utama* (iPhone). Service worker hanya aktif di build produksi (`npm run build`).
+
+- **Yang disimpan di perangkat:** kerangka aplikasi (JS/CSS/ikon), daftar tugas driver terakhir, profil, dan
+  *sidik* (sha256) token QR tugas aktif dari fungsi `my_task_qr_hashes`. Token QR sendiri tidak pernah disimpan.
+  Data dari Supabase tidak pernah masuk cache service worker. Semua cache dihapus saat keluar.
+- **Timbang tanpa sinyal:** QR dicocokkan dengan sidiknya, lalu berat, nilai, catatan, GPS, dan foto disimpan di
+  IndexedDB. Begitu online (atau tiap menit), foto diunggah dan `weigh_pickup` dipanggil dengan `p_weighed_at`
+  = waktu timbang di lokasi. Server tetap memeriksa QR, pemilik tugas, dan status.
+- **Aturan waktu:** `p_weighed_at` diterima bila dalam 72 jam terakhir (toleransi jam perangkat 5 menit ke depan);
+  di luar itu dipakai waktu server. Setoran yang telat > 10 menit diberi tanda `luring`. Kolom baru
+  `submitted_at` = saat sampai server; konfirmasi otomatis 24 jam dihitung dari situ, jadi dapur tetap punya
+  24 jam penuh untuk memeriksa setoran yang telat terkirim.
+- **Bila ditolak server** (mis. tugas dibatalkan admin saat driver luring), setoran tetap di perangkat dengan
+  alasannya; driver bisa *Coba lagi* atau *Buang*.
+
+## Saran AI dari foto (fase 7, opsional)
+
+Tombol *Minta saran AI* di form timbang mengirim foto (diperkecil ke 1024 px di perangkat) ke fungsi server
+`saran-foto`, yang memanggil Claude (Anthropic) dan mengembalikan saran nilai A/B/C, tingkat keyakinan, alasan
+singkat, masalah foto, dan angka timbangan yang terbaca. Saran tidak mengubah apa pun: driver tetap memilih nilai.
+Bila saran yakin (*tinggi*) berbeda dengan pilihan driver, setoran diberi tanda `beda_saran_ai` agar admin bisa
+meninjau; admin melihat saran itu di detail jemput.
+
+1. Buat kunci API di [console Anthropic](https://console.anthropic.com), lalu:
+
+   ```bash
+   supabase functions deploy saran-foto
+   supabase secrets set ANTHROPIC_API_KEY=kunci-anda
+   ```
+
+   Fungsi ini **memerlukan** login pengguna (jangan pakai `--no-verify-jwt`). Kunci hanya ada di server.
+2. Di hosting aplikasi (mis. Vercel), isi `VITE_SARAN_AI=1` lalu deploy ulang agar tombolnya tampil.
+
+Detail teknis:
+
+- Batas: 30 permintaan per driver per 24 jam dan 5 per tugas (fungsi `begin_photo_suggestion`). Hasil hanya bisa
+  ditulis oleh fungsi server dengan service role (`finish_photo_suggestion`), jadi tidak bisa dipalsukan dari aplikasi.
+- Model Claude diatur di konstanta `MODEL` pada fungsi, dengan *effort* `low` agar cepat di lapangan, dan keluaran JSON terstruktur
+  (skema tetap). *Fallback* sisi server Anthropic aktif (`fallbacks: "default"`): bila model utama menolak
+  permintaan karena kebijakan keamanan, Anthropic mencoba model cadangan dalam panggilan yang sama. Bila tetap
+  ditolak, driver diminta menilai sendiri.
+- Foto tidak disimpan oleh fungsi ini; yang disimpan di tabel `photo_suggestions` hanya hasil saran.
+  Foto dikirim ke Anthropic untuk diproses; sebutkan ini di kebijakan privasi program.
+- Tanpa `ANTHROPIC_API_KEY`, fungsi menjawab 503 dan kuota driver tidak terpakai.
+

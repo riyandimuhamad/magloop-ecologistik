@@ -3,6 +3,7 @@ import { useAuth, ROLE_LABEL, STATUS_LABEL } from '../lib/auth';
 import { supabase, pesanGalat } from '../lib/supabase';
 import { formatPhone, normalizePhone, validPhone } from '../lib/phone';
 import { Badge, Button, Card, Field, Input, Notice, PageHeader } from '../components/ui';
+import { isIos, isStandalone, promptInstall, useCanInstall } from '../lib/pwa';
 
 export default function Profil() {
   const { profile, user, refreshProfile } = useAuth();
@@ -74,8 +75,25 @@ export default function Profil() {
             {pwMsg && <Notice tone={pwMsg.tone} className="mt-4">{pwMsg.text}</Notice>}
             <Button type="submit" variant="secondary" busy={pwBusy} className="mt-4">Ganti kata sandi</Button>
           </Card>
+          <InstallCard />
         </div>
       </div>
     </>
+  );
+}
+
+/** Pasang Magloop di layar utama ponsel: terbuka seperti aplikasi dan tetap jalan saat sinyal lemah. */
+function InstallCard() {
+  const can = useCanInstall();
+  if (isStandalone()) return null;
+  if (!can && !isIos()) return null;
+  return (
+    <Card>
+      <p className="font-semibold text-ink">Pasang di ponsel</p>
+      <p className="mt-1 text-sm text-muted">Magloop terbuka dari layar utama seperti aplikasi, dan daftar tugas tetap bisa dibuka tanpa sinyal.</p>
+      {can
+        ? <Button variant="secondary" size="sm" className="mt-4" onClick={promptInstall}>Pasang aplikasi</Button>
+        : <p className="mt-3 text-sm text-ink">Di Safari: tekan tombol <b>Bagikan</b>, lalu <b>Tambahkan ke Layar Utama</b>.</p>}
+    </Card>
   );
 }

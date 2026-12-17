@@ -26,7 +26,10 @@ Rencana produk lengkap (peran, alur, aturan GreenCoin, model data, tahapan): **[
   diantrekan oleh database dan dikirim fungsi server `kirim-wa` lewat Fonnte; tanpa gerbang, admin bisa
   mengirim manual dari halaman Notifikasi WA. Setiap pengguna bisa mematikan notifikasi di profilnya.
 
-PWA offline dan saran AI untuk foto menyusul di fase berikutnya.
+- **Fase 7:** aplikasi bisa dipasang di ponsel (PWA) dan dipakai driver tanpa sinyal. Daftar tugas, detail, dan
+  pindai QR tetap jalan; hasil timbang + foto disimpan di perangkat lalu dikirim otomatis saat online, dengan waktu
+  timbang asli. Foto gelap/buram diberi tanda langsung di perangkat. Opsional: **saran AI** nilai A/B/C dari foto
+  lewat fungsi server `saran-foto` (Claude). Saran hanya membantu; nilai tetap dipilih driver dan dikonfirmasi dapur.
 
 > Versi sebelumnya (prototipe Flutter + Firebase untuk kompetisi Juara Vibe Coding 2026) tetap ada di riwayat git.
 
@@ -47,7 +50,7 @@ Cara menyambungkan Supabase dan membuat admin pertama: **[docs/SUPABASE.md](docs
 
 Tidak ada akun atau kata sandi bawaan. Admin dibuat sekali di proyek Supabase Anda:
 
-1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2 sampai 6) di **SQL Editor**.
+1. Jalankan migrasi di `supabase/migrations/` berurutan (fase 2 sampai 7) di **SQL Editor**.
 2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di `.env`, lalu `npm run dev`.
 3. Daftar di http://localhost:5173/daftar dengan email dan kata sandi pilihan Anda.
 4. Di **SQL Editor**:
@@ -64,6 +67,7 @@ Tidak ada akun atau kata sandi bawaan. Admin dibuat sekali di proyek Supabase An
 | `npm run dev` | Server pengembangan |
 | `npm run build` | Build produksi ke `dist/` |
 | `npm run lint` | Pemeriksaan kode |
+| `npm run build && npm run preview` | Coba mode PWA/luring (service worker hanya aktif di build produksi) |
 
 ## Struktur
 
@@ -75,7 +79,12 @@ src/
   pages/                  Halaman publik: depan, daftar, masuk, atur sandi, info QR
   app/                    Aplikasi setelah masuk: beranda per peran, profil, lokasi & QR
   app/admin/              Verifikasi, pengguna, lokasi, GreenCoin, konten, produk, log
+  app/jemput/             Alur jemput, form timbang, antrean setoran luring
+  lib/offline.js, queue.js  Status sinyal, cache perangkat, antrean IndexedDB
+  pwa/sw.template.js      Service worker (daftar berkas diisi saat build, lihat vite.config.js)
+public/manifest.webmanifest, icons/  Manifest & ikon PWA
 supabase/migrations/      Skema database, RLS, fungsi
+supabase/functions/       Fungsi server: kirim-wa (WhatsApp), saran-foto (saran AI)
 docs/RENCANA-PRODUK.md    Rencana produk
 docs/SUPABASE.md          Panduan menyambungkan Supabase
 ```

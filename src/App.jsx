@@ -6,6 +6,7 @@ import Landing from './pages/Landing';
 import NotFound from './pages/NotFound';
 import SettingsProvider from './lib/SettingsProvider';
 import { Spinner } from './components/ui';
+import UpdatePrompt from './components/UpdatePrompt';
 
 // Halaman di luar halaman depan dimuat terpisah, jadi pengunjung pertama tidak mengunduh pustaka Supabase.
 const Daftar = lazy(() => import('./pages/Daftar'));
@@ -130,6 +131,7 @@ export default function App() {
           </Route>
         </Routes>
       </Suspense>
+      <UpdatePrompt />
     </SettingsProvider>
   );
 }

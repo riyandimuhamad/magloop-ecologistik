@@ -11,6 +11,8 @@ import { SITE_KINDS } from '../sites';
 import { FLAGS, GRADES, PICKUP_STATUS, STEPS, gc, gcEstimate, isoDate, kg, mapsUrl, tanggalJemput } from './status';
 import { signedPhotos } from './photos';
 import WeighForm from './WeighForm';
+import { cacheGet, isNetworkError, useOnline } from '../../lib/offline';
+import { useQueue } from '../../lib/queue';
 
 function Progress({ status }) {
   const step = PICKUP_STATUS[status]?.step ?? 0;
@@ -98,12 +100,24 @@ function DapurActions({ p, done }) {
 }
 
 function DriverActions({ p, done }) {
+  const { profile } = useAuth();
+  const online = useOnline();
+  const queued = useQueue(profile.id).find((q) => q.pickup_id === p.id);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [weigh, setWeigh] = useState(false);
   if (p.status !== 'dijadwalkan' && p.status !== 'dalam_perjalanan') return null;
+  if (queued) {
+    return (
+      <Notice tone={queued.error ? 'error' : 'warn'}>
+        {queued.error
+          ? <>Hasil timbang tersimpan di perangkat tetapi ditolak server: {queued.error} <Link to="/app/tugas#antrean" className="font-semibold underline underline-offset-4">Lihat antrean</Link></>
+          : <>Hasil timbang ({queued.grade === 'C' ? 'tidak diangkut' : `${kg(queued.weight)}, nilai ${queued.grade}`}) tersimpan di perangkat. Dikirim otomatis saat sinyal kembali.</>}
+      </Notice>
+    );
+  }
   if (p.scheduled_date > isoDate()) return <Notice>Tugas ini dijadwalkan {tanggalJemput(p).toLowerCase()}. Tombol mulai muncul pada harinya.</Notice>;
-  if (weigh) return <Card><WeighForm pickup={p} onDone={() => done('Setoran terkirim. Dapur akan mengonfirmasi beratnya.')} onCancel={() => setWeigh(false)} /></Card>;
+  if (weigh) return <Card><WeighForm pickup={p} onDone={(queued) => { setWeigh(false); done(queued ? '' : 'Setoran terkirim. Dapur akan mengonfirmasi beratnya.'); }} onCancel={() => setWeigh(false)} /></Card>;
   const start = async () => { setBusy(true); const e = await rpc('start_pickup', { p_pickup: p.id }); setBusy(false); if (e) setErr(e); else done(); };
   return (
     <Card className="bg-forest text-paper">
@@ -111,7 +125,7 @@ function DriverActions({ p, done }) {
       <p className="mt-1 text-sm text-paper/75">{p.status === 'dijadwalkan' ? 'Tekan Berangkat agar dapur tahu Anda di jalan.' : 'Pindai QR di titik ambil, timbang, lalu foto timbangannya.'}</p>
       {err && <Notice tone="error" className="mt-3">{err}</Notice>}
       <div className="mt-4 flex flex-wrap gap-2">
-        {p.status === 'dijadwalkan' && <Button className="bg-ochre text-ink hover:bg-[#e6b75a]" busy={busy} onClick={start}>Berangkat</Button>}
+        {p.status === 'dijadwalkan' && online && <Button className="bg-ochre text-ink hover:bg-[#e6b75a]" busy={busy} onClick={start}>Berangkat</Button>}
         <Button className={p.status === 'dijadwalkan' ? 'border border-paper/30 bg-transparent text-paper hover:bg-paper/10' : 'bg-ochre text-ink hover:bg-[#e6b75a]'} onClick={() => setWeigh(true)}>Pindai QR &amp; timbang</Button>
         <a href={mapsUrl(p)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full px-5 py-2.5 font-semibold text-paper underline-offset-4 hover:underline">Rute di Maps</a>
       </div>
@@ -198,13 +212,38 @@ function AdminActions({ p, done }) {
 
 const EVENT_LABEL = { ...Object.fromEntries(Object.entries(PICKUP_STATUS).map(([k, v]) => [k, v.label])), dalam_perjalanan: 'Driver berangkat', ditimbang: 'Ditimbang di lokasi' };
 
+/** Untuk admin: saran AI terakhir dibanding nilai yang dipilih driver. */
+function AiNote({ s, grade }) {
+  const r = s.result || {};
+  const differs = grade && s.grade && s.grade !== grade;
+  return (
+    <div className={`mt-5 rounded-xl border p-4 text-sm ${differs ? 'border-[#E8C3B5] bg-[#FBEEE9]' : 'border-line bg-sand/40'}`}>
+      <p className="font-semibold text-ink">Saran AI dari foto: nilai {s.grade} <span className="font-normal text-muted">(keyakinan {s.confidence})</span>{differs && <span className="text-[#7A2E17]"> · driver memilih {grade}</span>}</p>
+      {r.reasons?.length > 0 && <p className="mt-1 text-muted">{r.reasons.join(' ')}</p>}
+      {r.scale_reading && <p className="mt-1 text-muted">Angka timbangan terbaca: {r.scale_reading}</p>}
+      <p className="mt-2 text-xs text-muted">Hanya saran untuk membantu driver; keputusan tetap pada driver dan dapur. {tanggal(s.created_at, true)}.</p>
+    </div>
+  );
+}
+
 export default function PickupDetail() {
   const { id } = useParams();
   const { profile } = useAuth();
   const { coin } = useSettings();
   const isAdmin = profile.role === 'admin' && profile.status === 'aktif';
-  const pk = useLoad(() => supabase.from('pickup_cards').select('*').eq('id', id).maybeSingle(), [id]);
-  const ev = useLoad(() => supabase.from('pickup_events').select('*').eq('pickup_id', id).order('at'), [id]);
+  const pk = useLoad(async () => {
+    // Tanpa sinyal: pakai data tugas yang tersimpan saat daftar tugas terakhir dibuka.
+    const fromCache = () => {
+      const c = cacheGet(`tugas:${profile.id}`);
+      const row = c?.value?.find((x) => x.id === id);
+      return row && { data: { ...row, cachedAt: c.at } };
+    };
+    if (!navigator.onLine && fromCache()) return fromCache();
+    const r = await supabase.from('pickup_cards').select('*').eq('id', id).maybeSingle();
+    return (r.error && isNetworkError(r.error) && fromCache()) || r;
+  }, [id]);
+  const ai = useLoad(() => (isAdmin && navigator.onLine ? supabase.from('photo_suggestions').select('*').eq('pickup_id', id).eq('status', 'selesai').order('created_at', { ascending: false }).limit(1) : { data: [] }), [id, isAdmin]);
+  const ev = useLoad(() => (navigator.onLine ? supabase.from('pickup_events').select('*').eq('pickup_id', id).order('at') : { data: [] }), [id]);
   const [msg, setMsg] = useState('');
 
   if (pk.loading) return <Spinner />;
@@ -232,6 +271,7 @@ export default function PickupDetail() {
       </div>
       <Progress status={p.status} />
       {msg && <Notice tone="ok" className="mt-6">{msg}</Notice>}
+      {p.cachedAt && <Notice tone="warn" className="mt-6">Tanpa sinyal: data dari {tanggal(p.cachedAt, true)}. Anda tetap bisa memindai QR dan menimbang; hasilnya dikirim saat online.</Notice>}
       {p.flags?.length > 0 && (isAdmin || profile.role === 'operator') && (
         <div className="mt-4 flex flex-wrap gap-2">{p.flags.map((f) => <span key={f} className="rounded-full bg-[#FBEEE9] px-3 py-1 text-xs font-semibold text-[#7A2E17]">{FLAGS[f] || f}</span>)}</div>
       )}
@@ -271,12 +311,13 @@ export default function PickupDetail() {
               {p.driver_note && <p className="mt-4 text-sm text-ink"><span className="text-muted">Catatan driver:</span> {p.driver_note}</p>}
               {p.resolution_note && <p className="mt-2 text-sm text-ink"><span className="text-muted">Keputusan admin:</span> {p.resolution_note}</p>}
               <div className="mt-5"><Photos paths={p.photos} /></div>
+              {ai.data?.[0] && <AiNote s={ai.data[0]} grade={p.grade} />}
             </Card>
           ) : null}
 
           <Card>
             <p className="font-semibold text-ink">Riwayat</p>
-            {ev.loading ? <Spinner /> : (
+            {p.cachedAt ? <p className="mt-2 text-sm text-muted">Riwayat tampil saat online.</p> : ev.loading ? <Spinner /> : (
               <ol className="mt-4 space-y-4 border-l-2 border-line pl-5">
                 {(ev.data || []).map((e) => (
                   <li key={e.id} className="relative">

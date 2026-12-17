@@ -16,6 +16,8 @@ export const FLAGS = {
   berat_tak_wajar: 'Berat jauh di atas perkiraan',
   selisih_terima: 'Selisih timbang ulang > 10%',
   dipersoalkan: 'Pernah dipersoalkan dapur',
+  luring: 'Ditimbang tanpa sinyal, terkirim belakangan',
+  beda_saran_ai: 'Nilai berbeda dari saran AI yang yakin',
 };
 export const GRADES = {
   A: 'A · bersih, siap pakan',
