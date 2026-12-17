@@ -15,6 +15,7 @@ tarif GreenCoin, isi halaman depan, serta produk kasgot dari aplikasi.
 
 1. [`supabase/migrations/20261217000000_fase2_akun_peran.sql`](../supabase/migrations/20261217000000_fase2_akun_peran.sql)
 2. [`supabase/migrations/20261218000000_fase3_jemput.sql`](../supabase/migrations/20261218000000_fase3_jemput.sql)
+3. [`supabase/migrations/20261219000000_fase4_greencoin.sql`](../supabase/migrations/20261219000000_fase4_greencoin.sql)
 
 Bila Anda memakai Supabase CLI, cukup `supabase db push`.
 
@@ -37,6 +38,9 @@ Migrasi fase 3 membuat:
 | `pickup_events` | Riwayat tiap perpindahan status (siapa, kapan, catatan) |
 | `pickup_cards` (view) | Jemput + nama lokasi, alamat, kontak; **tanpa** token QR |
 | Storage `pickup-photos` | Foto timbangan, privat, maks 5 MB, hanya gambar |
+
+Migrasi fase 4 membuat `ledger` (buku besar GreenCoin) dan `redemptions` (penukaran). Setoran yang sudah
+dikonfirmasi sebelum migrasi ini langsung dikreditkan saat migrasi dijalankan.
 
 Tabel `pickups` hanya bisa **dibaca** dari aplikasi. Setiap perubahan status lewat fungsi server yang memeriksa
 siapa pemanggilnya dan status saat itu, misalnya hanya driver yang ditugaskan yang bisa menimbang, dan hanya bila
@@ -80,7 +84,7 @@ set role = 'admin', status = 'aktif'
 where email = 'email-anda@contoh.com';
 ```
 
-3. Muat ulang aplikasi. Menu admin muncul: Penjemputan, Terima setoran, Verifikasi, Pengguna, Lokasi dapur,
+3. Muat ulang aplikasi. Menu admin muncul: Penjemputan, Terima setoran, Penukaran koin, Saldo pengguna, Verifikasi, Pengguna, Lokasi dapur,
    GreenCoin, Konten situs, Produk kasgot, Log aktivitas.
 
 Akun **operator** rumah maggot dibuat dengan cara yang sama: daftar biasa, lalu ubah perannya menjadi Operator
@@ -126,5 +130,19 @@ halaman Penjemputan. Agar berjalan sendiri tiap jam, aktifkan **Database → Ext
 select cron.schedule('magloop-konfirmasi-otomatis', '7 * * * *', $$select public.auto_confirm_pickups(24)$$);
 ```
 
-Saldo GreenCoin dan penukaran belum dibuka di fase ini: koin per setoran sudah tercatat dan akan menjadi dasar
-buku saldo di fase berikutnya.
+## GreenCoin: saldo & penukaran (fase 4)
+
+- **Saldo = jumlah catatan** di buku koin (`ledger`). Tidak ada kolom saldo yang bisa diubah.
+- Catatan hanya ditulis fungsi server dan **tidak bisa diubah atau dihapus**, termasuk oleh admin dan langsung di
+  database. Kesalahan diperbaiki dengan catatan *koreksi* baru (wajib alasan, tercatat nama admin, terlihat pengguna).
+- **Kredit otomatis.** Saat jemput dikonfirmasi (oleh dapur, keputusan admin, atau otomatis 24 jam), dapur mendapat
+  catatan *setoran* dan driver catatan *upah*, dengan tarif yang berlaku saat itu. Satu jemput tidak bisa terkredit dua kali.
+- **Penukaran.** Dapur atau driver aktif mengajukan jumlah koin (≥ minimal tukar) dan tujuan transfer. Koin langsung
+  ditahan dan nilai tukar dikunci. Hanya satu pengajuan terbuka per orang.
+- **Admin** mentransfer manual dari rekening program, lalu menekan *Sudah ditransfer* dan mengisi nomor referensi.
+  Bila ditolak (wajib alasan) atau dibatalkan pemilik, koin kembali utuh. Admin tidak bisa memproses penukaran
+  atau mengoreksi saldo miliknya sendiri.
+- **Saldo pengguna** menampilkan saldo tiap orang dan total *koin beredar*, yaitu kewajiban program dalam rupiah
+  dengan nilai tukar berlaku. Pastikan dana program cukup untuk angka itu.
+
+Akun yang sudah punya catatan koin tidak bisa dihapus dari Supabase (catatan dilindungi). Nonaktifkan akunnya saja.

@@ -186,7 +186,7 @@ Perubahan status dan penulisan ledger lewat fungsi server yang memeriksa peran d
 | **1** ✓ | Landing page, rencana produk, fondasi proyek | Situs publik + daftar minat via WhatsApp |
 | **2** ✓ | Akun & peran, verifikasi admin, lokasi dapur + QR, pengaturan GreenCoin, konten situs & produk kasgot oleh admin | Dapur & petani bisa daftar dan masuk; tarif, isi halaman depan, dan harga diatur dari admin |
 | **3** ✓ | Alur jemput lengkap (jadwal/minta → pindai QR → timbang + foto → konfirmasi/keberatan → terima di rumah maggot) | Operasional harian berjalan |
-| **4** | Ledger GreenCoin + penukaran | Insentif berjalan dengan aman |
+| **4** ✓ | Ledger GreenCoin + penukaran (ajukan, tahan koin, transfer manual + referensi, tolak/batal mengembalikan koin, koreksi beralasan) | Insentif berjalan dengan aman |
 | **5** | Rumah maggot (batch, panen, stok) + pesanan kasgot | Rantai sirkular tertutup |
 | **6** | Laporan dampak, ekspor, notifikasi WA | Siap dipresentasikan ke mitra/pendana |
 | **7** | PWA offline ringan, saran AI untuk kualitas foto | Kenyamanan driver di lapangan |

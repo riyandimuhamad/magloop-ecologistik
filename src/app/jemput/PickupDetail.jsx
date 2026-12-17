@@ -258,7 +258,7 @@ export default function PickupDetail() {
                   {p.gc_dapur != null ? (
                     <>
                       <p className="text-ink">{showDapurGc && <>Dapur <b>{gc(p.gc_dapur)}</b></>}{showDapurGc && showDriverGc && ' · '}{showDriverGc && <>Driver <b>{gc(p.gc_driver)}</b></>}</p>
-                      <p className="mt-1 text-muted">Dihitung dengan tarif saat dikonfirmasi{p.auto_confirmed ? ' (otomatis setelah 24 jam)' : ''}. Masuk ke saldo saat fitur saldo dibuka di tahap berikutnya.</p>
+                      <p className="mt-1 text-muted">Dihitung dengan tarif saat dikonfirmasi{p.auto_confirmed ? ' (otomatis setelah 24 jam)' : ''} dan sudah masuk saldo. {(isDapur || isDriver) && <Link to="/app/koin" className="font-semibold text-forest underline underline-offset-4">Lihat saldo</Link>}</p>
                     </>
                   ) : (
                     <>

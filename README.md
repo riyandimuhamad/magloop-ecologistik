@@ -13,8 +13,11 @@ Rencana produk lengkap (peran, alur, aturan GreenCoin, model data, tahapan): **[
 - **Fase 3:** alur jemput & timbang: jadwal rutin dan permintaan jemput, penugasan driver, pindai QR di lokasi,
   berat + nilai A/B/C + foto timbangan, konfirmasi atau keberatan dapur, keputusan admin, timbang ulang di rumah maggot.
   Koin setiap setoran dipotret dengan tarif saat dikonfirmasi.
+- **Fase 4:** buku besar GreenCoin (saldo = jumlah catatan, tidak bisa diubah/dihapus), kredit otomatis saat
+  setoran dikonfirmasi, penukaran ke bank/e-wallet yang diproses admin dengan nomor referensi, koreksi beralasan,
+  dan pemberitahuan bila tarif berubah.
 
-Saldo & penukaran GreenCoin, batch rumah maggot, dan pesanan kasgot menyusul di fase berikutnya.
+Batch rumah maggot dan pesanan kasgot menyusul di fase berikutnya.
 
 > Versi sebelumnya (prototipe Flutter + Firebase untuk kompetisi Juara Vibe Coding 2026) tetap ada di riwayat git.
 

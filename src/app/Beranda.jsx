@@ -7,6 +7,7 @@ import { rupiah } from '../lib/coinRules';
 import { Badge, Card, Empty, Spinner } from '../components/ui';
 import { daysText, SITE_KINDS } from './sites';
 import { OPEN, isoDate, kg, tanggalJemput } from './jemput/status';
+import TariffNotice from './koin/TariffNotice';
 
 const pickCols = 'id,site_name,status,scheduled_date,scheduled_time,weight_kg,driver_id,driver_name';
 const usePickups = (filter) => useLoad(() => filter(supabase.from('pickup_cards').select(pickCols)).order('scheduled_date').limit(300), []);
@@ -47,18 +48,24 @@ function Soon({ title, children }) {
   );
 }
 
-function CoinCard() {
+/** Saldo koin (dari buku koin) + tarif yang berlaku. */
+function CoinCard({ role }) {
   const { coin } = useSettings();
+  const sum = useLoad(() => supabase.rpc('my_coin_summary'), []);
+  const bal = Number(sum.data?.balance || 0);
+  const rate = role === 'driver' ? coin.driverGcPerKg : coin.dapurGcPerKg;
   return (
-    <Card className="bg-forest text-paper">
-      <p className="text-sm text-paper/70">Tarif GreenCoin yang berlaku</p>
-      <p className="mt-2 font-display text-3xl font-bold">{nf.format(coin.dapurGcPerKg)} GC <span className="text-base font-medium text-paper/70">per kg</span></p>
-      <p className="mt-1 text-sm text-paper/70">1 GC = {rupiah(coin.rpPerGc)} · minimal tukar {nf.format(coin.minRedeemGc)} GC</p>
-    </Card>
+    <Link to="/app/koin" className="group block rounded-2xl bg-forest p-6 text-paper">
+      <p className="text-sm text-paper/70">{role === 'driver' ? 'Saldo upah' : 'Saldo GreenCoin'}</p>
+      <p className="mt-2 font-display text-4xl font-bold">{sum.loading ? '…' : nf.format(bal)} <span className="text-lg font-medium text-paper/70">GC</span></p>
+      <p className="mt-1 text-sm text-paper/70">≈ {rupiah(bal * coin.rpPerGc)} · tarif {nf.format(rate)} GC/kg · minimal tukar {nf.format(coin.minRedeemGc)} GC</p>
+      <p className="mt-6 text-sm font-semibold text-ochre group-hover:underline">{bal >= coin.minRedeemGc ? 'Tukar koin' : 'Lihat buku koin'}</p>
+    </Link>
   );
 }
 
 function Dapur({ profile }) {
+  const { coin } = useSettings();
   const sites = useLoad(() => supabase.from('sites').select('*').order('created_at'), []);
   const pk = usePickups((q) => q);
   const list = sites.data || [];
@@ -76,6 +83,7 @@ function Dapur({ profile }) {
   return (
     <>
       <Greeting profile={profile}>Dapur Anda di Magloop.</Greeting>
+      <TariffNotice coin={coin} role="dapur" />
       {waiting.length > 0 && (
         <Link to={waiting.length === 1 ? `/app/jemput/${waiting[0].id}` : '/app/jemput'} className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ochre px-5 py-4 text-ink hover:bg-[#e6b75a]">
           <span><b>{waiting.length} setoran menunggu konfirmasi Anda.</b> Periksa berat dan fotonya.</span>
@@ -111,7 +119,7 @@ function Dapur({ profile }) {
             </ul>
           )}
         </Card>
-        <CoinCard />
+        <CoinCard role="dapur" />
       </div>
       <h2 className="mt-12 font-display text-xl font-bold text-ink">Langkah memulai</h2>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -123,7 +131,6 @@ function Dapur({ profile }) {
         ))}
       </ol>
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
-        <Soon title="Saldo GreenCoin">Koin setiap setoran sudah dicatat saat Anda mengonfirmasi. Saldo dan penukaran dibuka pada tahap berikutnya.</Soon>
         <Soon title="Laporan bulanan">Ringkasan kilogram yang dialihkan dari TPA per bulan akan tersedia pada tahap berikutnya.</Soon>
       </div>
     </>
@@ -159,12 +166,9 @@ function Driver({ profile }) {
   return (
     <>
       <Greeting profile={profile}>Siap menjemput.</Greeting>
+      <TariffNotice coin={coin} role="driver" />
       <div className="grid gap-6 sm:grid-cols-2">
-        <Card className="bg-forest text-paper">
-          <p className="text-sm text-paper/70">Upah driver yang berlaku</p>
-          <p className="mt-2 font-display text-3xl font-bold">{nf.format(coin.driverGcPerKg)} GC <span className="text-base font-medium text-paper/70">per kg</span></p>
-          <p className="mt-1 text-sm text-paper/70">≈ {rupiah(coin.driverGcPerKg * coin.rpPerGc)} per kg terkonfirmasi</p>
-        </Card>
+        <CoinCard role="driver" />
         <PickupCard to="/app/tugas" label="Tugas hari ini" big={pk.loading ? '…' : today.length} unit="lokasi"
           line={today[0] ? `Pertama: ${today[0].site_name}${today[0].scheduled_time ? `, ${today[0].scheduled_time.slice(0, 5)}` : ''}` : 'Belum ada tugas.'} cta="Buka tugas" />
       </div>
@@ -193,12 +197,13 @@ function OperatorCard() {
 
 function Admin({ profile }) {
   const stats = useLoad(async () => {
-    const [p, s, j] = await Promise.all([
+    const [p, s, j, r] = await Promise.all([
       supabase.from('profiles').select('id,role,status'),
       supabase.from('sites').select('id,status'),
       supabase.from('pickups').select('id,status,driver_id,flags').in('status', ['diminta', 'dijadwalkan', 'dipersoalkan', 'ditimbang']),
+      supabase.from('redemptions').select('id,rupiah').eq('status', 'diajukan'),
     ]);
-    return { data: { profiles: p.data || [], sites: s.data || [], pickups: j.data || [] }, error: p.error || s.error || j.error };
+    return { data: { profiles: p.data || [], sites: s.data || [], pickups: j.data || [], reds: r.data || [] }, error: p.error || s.error || j.error || r.error };
   }, []);
   const { coin } = useSettings();
   if (stats.loading) return <Spinner />;
@@ -209,12 +214,14 @@ function Admin({ profile }) {
   const js = stats.data?.pickups || [];
   const pickAction = js.filter((x) => x.status === 'diminta' || (x.status === 'dijadwalkan' && !x.driver_id)).length;
   const disputes = js.filter((x) => x.status === 'dipersoalkan').length;
+  const reds = stats.data?.reds || [];
   const byRole = ['dapur', 'petani', 'driver', 'operator'].map((r) => [r, ps.filter((x) => x.role === r && x.status === 'aktif').length]);
   return (
     <>
       <Greeting profile={profile}>Ringkasan hari ini.</Greeting>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <PickupCard to="/app/admin/jemput" label="Jemput perlu tindakan" big={pickAction} unit="jemput" line={`${disputes} keberatan dapur menunggu keputusan`} cta="Buka penjemputan" />
+        <PickupCard to="/app/admin/penukaran" label="Penukaran menunggu transfer" big={reds.length} unit="pengajuan" line={`Total ${rupiah(reds.reduce((a, x) => a + Number(x.rupiah), 0))}`} cta="Proses penukaran" />
         <Link to="/app/admin/verifikasi" className="group rounded-2xl bg-forest p-6 text-paper">
           <p className="text-sm text-paper/70">Menunggu verifikasi</p>
           <p className="mt-2 font-display text-5xl font-bold">{pending}<span className="ml-2 text-lg font-medium text-paper/70">akun</span></p>

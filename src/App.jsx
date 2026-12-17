@@ -34,6 +34,10 @@ const PickupDetail = lazy(() => import('./app/jemput/PickupDetail'));
 const Tugas = lazy(() => import('./app/jemput/Tugas'));
 const Terima = lazy(() => import('./app/jemput/Terima'));
 const AdminJemput = lazy(() => import('./app/jemput/AdminJemput'));
+const Koin = lazy(() => import('./app/koin/Koin'));
+const AdminPenukaran = lazy(() => import('./app/koin/AdminPenukaran'));
+const SaldoList = lazy(() => import('./app/koin/AdminSaldo').then((m) => ({ default: m.SaldoList })));
+const SaldoDetail = lazy(() => import('./app/koin/AdminSaldo').then((m) => ({ default: m.SaldoDetail })));
 
 const TITLE = 'Magloop — Sisa dapur jadi pupuk, tercatat setiap kilonya';
 
@@ -88,6 +92,10 @@ export default function App() {
             <Route path="tugas" element={<Tugas />} />
             <Route path="terima" element={<Terima />} />
             <Route path="admin/jemput" element={<AdminJemput />} />
+            <Route path="koin" element={<Koin />} />
+            <Route path="admin/penukaran" element={<AdminPenukaran />} />
+            <Route path="admin/saldo" element={<SaldoList />} />
+            <Route path="admin/saldo/:id" element={<SaldoDetail />} />
             <Route path="admin/verifikasi" element={<Verifikasi />} />
             <Route path="admin/pengguna" element={<Pengguna />} />
             <Route path="admin/lokasi" element={<AdminLokasi />} />
