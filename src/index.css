@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
+
+  /* Palet: hutan, kertas, tanah. Kontras teks utama >= 7:1 di atas paper. */
+  --color-ink: #17261d;
+  --color-forest: #1f3d2b;
+  --color-moss: #2f5d3a;
+  --color-leaf: #4f7d4a;
+  --color-paper: #f4efe4;
+  --color-sand: #e9e1d0;
+  --color-line: #d6ccb6;
+  --color-muted: #4b574e;
+  --color-soil: #5c3f24;
+  --color-ochre: #d9a441;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-moss);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-ochre);
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
