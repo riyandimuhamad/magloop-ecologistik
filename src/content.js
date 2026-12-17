@@ -8,38 +8,6 @@ export const NAV = [
   { href: '#tanya', label: 'Tanya jawab' },
 ];
 
-// Lima titik siklus, dipakai diagram di hero.
-export const LOOP = [
-  { key: 'dapur', label: 'Dapur', note: 'Sisa makanan dipilah' },
-  { key: 'jemput', label: 'Jemput', note: 'Ditimbang di tempat' },
-  { key: 'maggot', label: 'Rumah maggot', note: 'Diurai ±2 minggu' },
-  { key: 'kasgot', label: 'Kasgot', note: 'Dikemas, siap kirim' },
-  { key: 'lahan', label: 'Lahan petani', note: 'Kembali ke tanah' },
-];
-
-export const STEPS = [
-  {
-    n: '01',
-    title: 'Pilah di dapur',
-    body: 'Sisa nasi, sayur, buah, dan lauk masuk wadah tertutup dari Magloop. Plastik, tulang besar, dan minyak jelantah dipisah. Stiker di tutup wadah mengingatkan apa yang boleh dan tidak.',
-  },
-  {
-    n: '02',
-    title: 'Dijemput sesuai jadwal',
-    body: 'Atur jadwal rutin, misalnya Senin sampai Jumat pukul 15.00, atau minta jemput sekali saja. Driver memindai QR yang tertempel di lokasi Anda sebagai bukti hadir.',
-  },
-  {
-    n: '03',
-    title: 'Ditimbang di depan Anda',
-    body: 'Berat, foto timbangan, dan nilai kualitas masuk ke aplikasi saat itu juga. Anda mengonfirmasi dari HP. Baru setelah itu GreenCoin tercatat, tidak sebelumnya.',
-  },
-  {
-    n: '04',
-    title: 'Diolah jadi kasgot',
-    body: 'Di rumah maggot, larva BSF mengurai sisa makanan dalam kira-kira dua minggu. Sisa olahannya, kasgot, dikeringkan, dikemas, lalu dikirim ke petani yang memesan.',
-  },
-];
-
 export const ROLES = [
   {
     id: 'dapur',
@@ -136,4 +104,63 @@ export const FAQ = [
     q: 'Wilayah mana yang sudah dilayani?',
     a: 'Kami sedang membuka mitra pertama. Isi formulir daftar dengan kota dan alamat Anda; kami akan menghubungi bila lokasi Anda masuk rute, atau mencatatnya untuk rute berikutnya.',
   },
+];
+
+// Perjalanan satu ember (bagian "Ikuti satu ember"). screen = layar ponsel yang tampil.
+export const JOURNEY = [
+  {
+    screen: 'jadwal',
+    where: 'Dapur · pagi sampai sore',
+    title: 'Sisa makanan masuk ember, jadwal sudah diatur.',
+    body: 'Tim dapur memilah sambil bekerja: sisa nasi, sayur, dan lauk ke ember tertutup dari Magloop. Jadwal jemput rutin tersimpan di aplikasi; minta jemput tambahan bila ada acara besar.',
+    detail: [['Wadah', 'Ember 20 L bertutup'], ['Jadwal', 'Rutin atau sekali minta']],
+  },
+  {
+    screen: 'scan',
+    where: 'Lokasi dapur · 15.04',
+    title: 'Driver memindai QR yang tertempel di dapur Anda.',
+    body: 'QR dicetak dari aplikasi dan ditempel dekat titik ambil. Tanpa pindai di lokasi, setoran tidak bisa dibuat, jadi tidak ada penjemputan yang tercatat dari jauh.',
+    detail: [['Bukti hadir', 'QR unik per lokasi'], ['Rute', 'Urut otomatis']],
+  },
+  {
+    screen: 'timbang',
+    where: 'Lokasi dapur · 15.07',
+    title: 'Ditimbang di depan Anda, lalu Anda yang menyetujui.',
+    body: 'Driver mengisi berat, nilai kualitas, dan dua foto. Notifikasi masuk ke HP dapur; GreenCoin baru tercatat setelah Anda menekan konfirmasi. Coba tekan tombolnya di layar.',
+    detail: [['Bukti', 'Foto timbangan & isi'], ['Koin', 'Setelah konfirmasi']],
+  },
+  {
+    screen: 'maggot',
+    where: 'Rumah maggot · ±2 minggu',
+    title: 'Larva BSF mengurai, operator mencatat setiap batch.',
+    body: 'Setoran ditimbang ulang saat diterima dan masuk ke batch. Operator memantau umur batch dan kondisi media sampai panen: larva untuk pakan, kasgot untuk lahan.',
+    detail: [['Timbang ulang', 'Selisih besar ditandai'], ['Batch', 'Kode & umur tercatat']],
+  },
+  {
+    screen: 'kasgot',
+    where: 'Gudang petani',
+    title: 'Kasgot sampai di kebun, lengkap dengan asal-usulnya.',
+    body: 'Petani memesan dari stok yang benar-benar siap kirim dan bisa melihat dari batch mana karungnya berasal. Satu siklus selesai, ember di dapur sudah terisi lagi.',
+    detail: [['Kemasan', 'Karung bertanda batch'], ['Lacak', 'Dikemas → diterima']],
+  },
+];
+
+// Permainan pilah. ember: true = masuk ember untuk maggot.
+export const SORT_ITEMS = [
+  { name: 'Nasi sisa semalam', ember: true, why: 'Karbohidrat adalah makanan utama larva. Nasi basi pun tetap bisa diolah.' },
+  { name: 'Kertas bungkus nasi', ember: false, why: 'Kertas nasi biasanya berlapis plastik tipis yang tidak terurai dan ikut terbawa ke kasgot.' },
+  { name: 'Kulit dan bonggol nanas', ember: true, why: 'Sisa buah dan sayur masuk ember. Potongan besar sebaiknya dicacah agar cepat habis.' },
+  { name: 'Minyak bekas menggoreng', ember: false, why: 'Minyak membuat media terlalu basah dan berbau. Kumpulkan terpisah untuk pengepul jelantah.' },
+  { name: 'Ampas kopi dari bar', ember: true, why: 'Ampas kopi dan teh termasuk bahan organik yang bisa diurai.' },
+  { name: 'Tusuk sate bambu', ember: false, why: 'Tajam, tidak dimakan larva, dan berbahaya saat kasgot diayak.' },
+  { name: 'Tulang paha sapi', ember: false, why: 'Terlalu keras untuk diurai larva. Sisa daging dan tulang kecil ikan tidak masalah.' },
+  { name: 'Roti berjamur', ember: true, why: 'Masih bahan organik. Larva BSF tetap bisa mengurainya.' },
+];
+
+// Contoh profil dapur untuk kalkulator.
+export const PRESETS = [
+  { label: 'Warung makan', kg: 10, perWeek: 6 },
+  { label: 'Restoran', kg: 30, perWeek: 6 },
+  { label: 'Hotel', kg: 80, perWeek: 7 },
+  { label: 'Dapur MBG', kg: 150, perWeek: 5 },
 ];
